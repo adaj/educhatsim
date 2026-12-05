@@ -364,7 +364,7 @@ def _words_raw(text: str) -> list[str]:
 
 
 def _cw(task, text: str) -> set[str]:
-    from collabsim.sim.content import content_words
+    from educhatsim.sim.content import content_words
     return set(content_words(text or "", task.language))
 
 
@@ -406,7 +406,7 @@ def audit_053(task, transcript: list[dict], n_students: int | None = None, ex=No
     ex = ex or (lambda kind, m: None)
     P = lambda m: m.get("plan") or {}  # noqa: E731
     lead_set = {" ".join(_tokens(x)) for x in LEAD_LINES[lg]}
-    from collabsim.sim.realism import strip_laugh
+    from educhatsim.sim.realism import strip_laugh
 
     def core(text):
         return " ".join(_tokens(strip_laugh(text or "")))

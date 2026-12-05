@@ -5,7 +5,7 @@ graceful stop on billing / spend-limit errors.
   is checked against the allowlist when the request is constructed.
 * `AnthropicBackend`: real SDK calls (key from ANTHROPIC_API_KEY); SDK retries transient errors;
   billing / credit / permission / rate-limit errors after retries raise `GracefulStop`.
-* `MockLLM`: deterministic offline backend routed by `purpose` (collabsim.llm.mock).
+* `MockLLM`: deterministic offline backend routed by `purpose` (educhatsim.llm.mock).
 * `LLMClient`: every call goes through it. Responses are cached by
   sha256(model, prefix, suffix, temperature, max_tokens, replicate_idx) and written atomically,
   so interrupted work is never re-paid and reruns replay exactly.
@@ -29,7 +29,7 @@ class GracefulStop(RuntimeError):
     """The API refused further work (credit / spend limit / permission / persistent rate limit /
     connection failure after retries). A live session catches it, keeps every released event and
     ends with status "error". `kind`: billing | auth | rate_limit | connection | refused;
-    `detail`: the underlying exception chain (collabsim.errors.describe_error); `hint`: for
+    `detail`: the underlying exception chain (educhatsim.errors.describe_error); `hint`: for
     connection errors, ssl | proxy | dns | timeout | refused | reset (or None)."""
 
     def __init__(self, message: str, kind: str = "refused", detail: str | None = None, hint: str | None = None):
@@ -432,9 +432,9 @@ DEFAULT_CACHE_DIR = Path(".cache/llm")  # persistent: whatever was paid for is n
 def make_client(backend: str = "mock", cache_dir: Path | str | None = None,
                 handlers: dict[str, Handler] | None = None) -> LLMClient:
     if backend == "mock":
-        # test hook: COLLABSIM_MOCK_FAIL_AFTER=N makes the mock raise a fake billing error (HTTP 400,
+        # test hook: EDUCHATSIM_MOCK_FAIL_AFTER=N makes the mock raise a fake billing error (HTTP 400,
         # "credit balance is too low") after N served calls, to exercise graceful stop + resume.
-        fa = os.environ.get("COLLABSIM_MOCK_FAIL_AFTER")
+        fa = os.environ.get("EDUCHATSIM_MOCK_FAIL_AFTER")
         return LLMClient(MockLLM(handlers, fail_after=int(fa) if fa else None), cache_dir)
     if backend in ("llm", "anthropic"):
         return LLMClient(AnthropicBackend(), cache_dir or DEFAULT_CACHE_DIR)

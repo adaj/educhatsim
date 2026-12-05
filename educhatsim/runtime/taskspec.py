@@ -1,6 +1,6 @@
 """Task library, TaskSpec parsing, validation and Haiku drafting.
 
-A TaskSpec is the JSON form of `collabsim.models.task.Task` (one language). A bilingual spec is
+A TaskSpec is the JSON form of `educhatsim.models.task.Task` (one language). A bilingual spec is
 {"languages": {"pt-BR": <TaskSpec>, "en": <TaskSpec>}} with the same ids in every variant.
 
 `validate_spec` = schema (pydantic) + consistency checks the simulator relies on:

@@ -8,16 +8,16 @@ from pathlib import Path
 
 import pytest
 
-from collabsim import Simulator
-from collabsim.llm.prompts import check_request, judge_prefix, realizer_prefix, realizer_request
-from collabsim.models import ContentPlan, load_task
-from collabsim.models.message import Act
-from collabsim.runtime.interpret import interpret_prefix, interpret_request
-from collabsim.runtime.taskspec import draft_request
-from collabsim.sim import realism
-from collabsim.types import EventKind
+from educhatsim import Simulator
+from educhatsim.llm.prompts import check_request, judge_prefix, realizer_prefix, realizer_request
+from educhatsim.models import ContentPlan, load_task
+from educhatsim.models.message import Act
+from educhatsim.runtime.interpret import interpret_prefix, interpret_request
+from educhatsim.runtime.taskspec import draft_request
+from educhatsim.sim import realism
+from educhatsim.types import EventKind
 
-PKG = Path(__file__).resolve().parents[1] / "collabsim"
+PKG = Path(__file__).resolve().parents[1] / "educhatsim"
 # a few terms are written with a character class so the pattern itself does not contain them verbatim
 FORBIDDEN = re.compile(r"\bcl[a]ir\b|agent|talk[ _-]?moves?|\bapt\b|w[o]z|wiz[a]rd|benchmark|ladder|prereg|"
                        r"theor(?:y|ies)|intrusion|scaffold", re.I)

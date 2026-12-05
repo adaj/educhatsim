@@ -15,12 +15,12 @@ import json
 import sys
 from pathlib import Path
 
-from collabsim.models import ContentPlan, Message, load_task
-from collabsim.sim.content import true_leaks, validate_llm_flag
+from educhatsim.models import ContentPlan, Message, load_task
+from educhatsim.sim.content import true_leaks, validate_llm_flag
 
 
 def _state(rec: dict):
-    from collabsim.sim import Simulation
+    from educhatsim.sim import Simulation
     sim = Simulation(rec["task"], 0, n_students=4)
     st = sim.state
     s = st.student(rec["speaker"])

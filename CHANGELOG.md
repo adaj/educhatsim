@@ -1,8 +1,18 @@
 # Changelog
 
+## 0.6.0 (2026-12-05): renamed to EduChatSim
+
+The package formerly called `collabsim` is now `educhatsim` (import `educhatsim`, CLI
+`python -m educhatsim`). The new name avoids a clash with an unrelated project of the same old name.
+Behaviour is unchanged from 0.5.3.
+
+- Environment variables are now `EDUCHATSIM_*`; the old `COLLABSIM_*` names are still read as a
+  fallback until 0.7.
+- `CollabSimError` is now `EduChatSimError`.
+
 ## 0.5.3 (2026-10-20): first public release
 
-CollabSim simulates small-group student chats (2–10 students) working on a jigsaw task, as a Python
+EduChatSim simulates small-group student chats (2–10 students) working on a jigsaw task, as a Python
 package a UI imports directly. Code decides every epistemic event (turn-taking, what each student knows or
 believes, what each turn says, when a misconception changes); Claude Haiku (`claude-haiku-5-5`) only words
 the turns.
@@ -25,7 +35,7 @@ the turns.
   offline stand-in; free), `template` (no LLM at all). Optional persistent response cache.
 - **Languages**: pt-BR (default, the calibration language) and English. Two library tasks
   (`sci-enzyme-01`, `math-ratio-01`); custom tasks as TaskSpec dicts, with validation and Haiku drafting.
-- **CLI**: `python -m collabsim check | try | batch` (a batch prints a cost estimate from a free dry run
+- **CLI**: `python -m educhatsim check | try | batch` (a batch prints a cost estimate from a free dry run
   before it starts).
 
 ### API
@@ -40,7 +50,7 @@ the turns.
   `add_participant()`, `pause()` / `resume()` / `set_speed()` / `stop()` / `close()`, `step()` /
   `run_to_end()`, `record()` (full research record), `usage()` (calls, tokens, `usd` billed, `est_usd`
   priced at Haiku rates), `events()`.
-- `SimEvent` (frozen pydantic model), `TaskSpec`, `ParticipantSpec`; errors `CollabSimError`,
+- `SimEvent` (frozen pydantic model), `TaskSpec`, `ParticipantSpec`; errors `EduChatSimError`,
   `BackendUnavailable`, `CapacityError`. Background failures (billing, auth, rate limit, connection)
   end the session with `status == "error"` and a readable message instead of raising.
 

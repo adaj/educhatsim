@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import pytest
 
-from collabsim.models import ContentPlan, Message, RNG, load_task
-from collabsim.models.session import SessionState
-from collabsim.sim.config import SimConfig
-from collabsim.sim.group import generate_group
-from collabsim.sim.learning import LearningParams
-from collabsim.sim.updater import StateUpdater
+from educhatsim.models import ContentPlan, Message, RNG, load_task
+from educhatsim.models.session import SessionState
+from educhatsim.sim.config import SimConfig
+from educhatsim.sim.group import generate_group
+from educhatsim.sim.learning import LearningParams
+from educhatsim.sim.updater import StateUpdater
 
 
 @pytest.fixture
@@ -38,7 +38,7 @@ def make_state(task, cfg):
             s.traits.deference_peer = 1.0
             for k in s.kcs.values():
                 k.p = 0.3
-        from collabsim.models.student import MisconceptionState
+        from educhatsim.models.student import MisconceptionState
         students[0].misconceptions.append(MisconceptionState(id="m_swallow_only", kc="kc_surface", strength=0.7))
         return SessionState(session_id="t", task_id=task.id, seed=0, students=students, n_steps=len(task.steps))
     return _make

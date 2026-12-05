@@ -13,7 +13,7 @@ from pathlib import Path
 from .llm.client import atomic_write
 
 KEY_RE = re.compile(r"sk-ant-[A-Za-z0-9_\-]{4,}")
-ENV_KEYS = ("ANTHROPIC_API_KEY", "COLLABSIM_STUDENT_MODEL", "COLLABSIM_JUDGE_MODEL")
+ENV_KEYS = ("ANTHROPIC_API_KEY", "EDUCHATSIM_STUDENT_MODEL", "EDUCHATSIM_JUDGE_MODEL")
 
 
 def mask(text: str) -> str:

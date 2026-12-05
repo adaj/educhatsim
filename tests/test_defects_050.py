@@ -11,15 +11,15 @@ from collections import Counter
 
 import pytest
 
-from collabsim import Simulator
-from collabsim.llm import LLMClient, LLMRealizer, MockLLM
-from collabsim.llm.mock import default_handlers
-from collabsim.models import ContentPlan, RNG, load_task
-from collabsim.models.message import CONTENT_FREE_ACTS
-from collabsim.sim import Simulation, intents, realism
-from collabsim.sim.config import SimConfig
-from collabsim.sim.factory import build_session
-from collabsim.sim.planner import is_content_free
+from educhatsim import Simulator
+from educhatsim.llm import LLMClient, LLMRealizer, MockLLM
+from educhatsim.llm.mock import default_handlers
+from educhatsim.models import ContentPlan, RNG, load_task
+from educhatsim.models.message import CONTENT_FREE_ACTS
+from educhatsim.sim import Simulation, intents, realism
+from educhatsim.sim.config import SimConfig
+from educhatsim.sim.factory import build_session
+from educhatsim.sim.planner import is_content_free
 
 PT_TASKS = [load_task(t, language="pt-BR") for t in ("sci-enzyme-01", "math-ratio-01")]
 SIZES = (2, 3, 4, 6, 10)
@@ -166,7 +166,7 @@ def test_c_closing_wraps_up_near_the_time_cap():
 
 
 def test_c_progress_pressure_when_stalled():
-    from collabsim.sim.scheduler import stalled
+    from educhatsim.sim.scheduler import stalled
     sim = Simulation(PT_TASKS[0], 7, n_students=3)
     st, pl = sim.state, sim.planner
     for i in range(SimConfig().stall_turns):
@@ -237,8 +237,8 @@ def test_d_unit_cap_framing():
 
 # ================================================================== (e) truncation
 def test_e_truncated_drafts_regenerated_or_trimmed():
-    from collabsim.llm.config import MAX_TOKENS
-    from collabsim.llm.realizer import trim_truncated
+    from educhatsim.llm.config import MAX_TOKENS
+    from educhatsim.llm.realizer import trim_truncated
     assert MAX_TOKENS["realize"] >= 100
     long = "entao a amilase continua quebrando o amido " * 12 + "e a enzima continua quebr"
     calls = []
@@ -262,7 +262,7 @@ def test_e_truncated_drafts_regenerated_or_trimmed():
 
 
 def test_e_mock_cuts_long_output_like_the_api():
-    from collabsim.llm.client import LLMRequest
+    from educhatsim.llm.client import LLMRequest
     r = MockLLM({"x": lambda req: "palavra " * 200}).complete(
         LLMRequest(model="claude-haiku-5-5", purpose="x", suffix="hi", max_tokens=20))
     assert r.stop_reason == "max_tokens" and len(r.text) <= 80
@@ -307,7 +307,7 @@ def test_f_gate_unit():
     sim = Simulation(PT_TASKS[0], 5, n_students=3)
     st, pl = sim.state, sim.planner
     s = st.students[0]
-    from collabsim.models.student import MisconceptionState
+    from educhatsim.models.student import MisconceptionState
     s.misconceptions = [MisconceptionState(id="m_enzyme_used_up", kc="kc_enzyme", strength=0.8)]
     voice = ContentPlan(act="on_task_claim", kc="kc_enzyme", claim="misconception",
                         misconception_id="m_enzyme_used_up", is_correct=False)

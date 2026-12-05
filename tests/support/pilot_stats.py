@@ -1,11 +1,11 @@
 """Compute the structural calibration targets from the private pilot corpus (a TSV with columns
 Group, Username, Timestamp, Message). The corpus is NOT distributed and is never used to train
-models: point the env var COLLABSIM_PILOT_TSV at a local copy to recompute the targets; without it
+models: point the env var EDUCHATSIM_PILOT_TSV at a local copy to recompute the targets; without it
 only the aggregate data/pilot_targets.json is available (load_targets()) and the tests that need
 the corpus skip.
 
 Usage:
-    COLLABSIM_PILOT_TSV=/path/to/corpus.tsv python -m tests.support.pilot_stats [--out PATH] [--leave-out g1,g2]
+    EDUCHATSIM_PILOT_TSV=/path/to/corpus.tsv python -m tests.support.pilot_stats [--out PATH] [--leave-out g1,g2]
 
 Writes the pooled stats and leave-2-groups-out ranges (min/max over all C(n,2)
 subsets) to data/pilot_targets.json. These are *calibration* targets (structural only), never
@@ -13,7 +13,7 @@ validation.
 
 Non-student lines: a username that writes in at least half of the groups is not a student (students
 belong to one group); its lines are excluded from every statistic. Set
-COLLABSIM_PILOT_EXCLUDE to a comma-separated list of usernames to override the rule.
+EDUCHATSIM_PILOT_EXCLUDE to a comma-separated list of usernames to override the rule.
 """
 from __future__ import annotations
 
@@ -28,14 +28,14 @@ from pathlib import Path
 from .structural import FILLER_KEYS, RUN_KEYS, STAT_KEYS, TAIL_KEYS, aggregate, answered_question_rate, run_stats
 
 DATA = Path(__file__).resolve().parent / "data"
-ENV_VAR = "COLLABSIM_PILOT_TSV"
-EXCLUDE_VAR = "COLLABSIM_PILOT_EXCLUDE"
+ENV_VAR = "EDUCHATSIM_PILOT_TSV"
+EXCLUDE_VAR = "EDUCHATSIM_PILOT_EXCLUDE"
 DEFAULT_OUT = DATA / "pilot_targets.json"
 SOURCE_LABEL = "aggregate realism targets from a private pilot corpus (not distributed)"
 
 
 def pilot_tsv() -> Path | None:
-    """Path of the private pilot corpus from $COLLABSIM_PILOT_TSV, or None when unset / missing."""
+    """Path of the private pilot corpus from $EDUCHATSIM_PILOT_TSV, or None when unset / missing."""
     p = os.environ.get(ENV_VAR)
     return Path(p) if p and Path(p).is_file() else None
 
@@ -45,7 +45,7 @@ def require_pilot_tsv() -> Path:
     p = pilot_tsv()
     if p is None:
         import pytest
-        pytest.skip("pilot corpus not available (set COLLABSIM_PILOT_TSV)")
+        pytest.skip("pilot corpus not available (set EDUCHATSIM_PILOT_TSV)")
     return p
 
 

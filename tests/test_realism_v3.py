@@ -6,15 +6,15 @@ from collections import Counter
 
 import pytest
 
-from collabsim.llm import LLMClient, LLMRealizer, MockLLM
-from collabsim.llm.mock import default_handlers
-from collabsim.llm.prompts import STYLE_GUIDE, realizer_request
-from collabsim.models import ContentPlan, Message, RNG, load_task
-from collabsim.sim import Simulation, intents, promptleak
-from collabsim.sim.content import (fix_self_attribution, leak_triggers, own_statements, plan_ideas,
+from educhatsim.llm import LLMClient, LLMRealizer, MockLLM
+from educhatsim.llm.mock import default_handlers
+from educhatsim.llm.prompts import STYLE_GUIDE, realizer_request
+from educhatsim.models import ContentPlan, Message, RNG, load_task
+from educhatsim.sim import Simulation, intents, promptleak
+from educhatsim.sim.content import (fix_self_attribution, leak_triggers, own_statements, plan_ideas,
                                    raw_claim_key, VISIBLE_ECHO_WINDOW)
-from collabsim.sim.factory import build_session
-from collabsim.sim.realizer import FILLER, HEDGES, TemplateRealizer
+from educhatsim.sim.factory import build_session
+from educhatsim.sim.realizer import FILLER, HEDGES, TemplateRealizer
 
 from .conftest import add_external, add_student
 
@@ -160,7 +160,7 @@ def test_A_check_prompt_allows_visible_facts():
 
 def test_A_template_sessions_have_no_true_leaks(sims):
     """Plans only voice claims the speaker can word without a true leak (claim_idx chosen in code)."""
-    from collabsim.sim.content import true_leaks
+    from educhatsim.sim.content import true_leaks
     n = 0
     for sim in sims[:40]:
         # replay: check each line against the state just before it (known facts only grow)
@@ -190,8 +190,8 @@ def test_B_detector_catches_prompt_labels():
 
 
 def test_B_detector_passes_every_template_bank():
-    from collabsim.sim.offtask import TOPICS
-    from collabsim.sim.realizer import REF_LEADS, REF_LEADS_NEUTRAL, REF_LEADS_PEER
+    from educhatsim.sim.offtask import TOPICS
+    from educhatsim.sim.realizer import REF_LEADS, REF_LEADS_NEUTRAL, REF_LEADS_PEER
     lines = [l.format(name="zoe", peer="zoe") for v in FILLER.values() for l in v] + HEDGES
     lines += [l.format(peer="zoe") + "x" for l in REF_LEADS + REF_LEADS_PEER + REF_LEADS_NEUTRAL]
     for tid in TASKS:
@@ -321,7 +321,7 @@ def test_C_mock_llm_never_falsely_self_attributes():
                                 ("on_task_claim", "explain") else "hmm what")
     sim = build_session("sci-enzyme-01", 5, realizer="mock", client=LLMClient(MockLLM(h)))
     sim.run(max_events=120)
-    from collabsim.sim.content import said_before
+    from educhatsim.sim.content import said_before
     for m in sim.state.messages:
         if m.kind == "student" and re.search(r"\blike i said\b", m.text):
             st_before = sim.state.model_copy(update={"messages": sim.state.messages[:m.id]})
@@ -373,7 +373,7 @@ def test_D_max_same_intent_per_student_session_le_2(sims):
 
 
 def test_D_claims_restated_at_most_once_more_and_only_when_direct(sims):
-    from collabsim.sim.planner import ContentPlanner
+    from educhatsim.sim.planner import ContentPlanner
     n_re = 0
     for sim in sims:
         st = sim.state
@@ -494,7 +494,7 @@ def test_E_task_yaml_key_ideas_cover_gold():
 
 
 def test_E_rule_can_be_ablated():
-    from collabsim.sim.config import SimConfig
+    from educhatsim.sim.config import SimConfig
     cfg = SimConfig(require_key_ideas=False, block_unchallenged_misconception=False)
     a = Simulation("sci-enzyme-01", 11, cfg=cfg)
     a.run()

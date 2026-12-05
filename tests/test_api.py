@@ -1,4 +1,4 @@
-"""Public API (collabsim.Simulator / Session): options and tasks, manual and threaded realtime
+"""Public API (educhatsim.Simulator / Session): options and tasks, manual and threaded realtime
 sessions, external participants' messages, errors (billing, connection with a diagnosable cause),
 check_connection, thread safety, CLI, and the slim-package surface."""
 import importlib
@@ -11,10 +11,10 @@ import time
 
 import pytest
 
-import collabsim
-from collabsim import BackendUnavailable, SessionConfig, SimEvent, Simulator, TaskSpec
-from collabsim.llm.client import MockLLM
-from collabsim.llm.config import ModelNotAllowed
+import educhatsim
+from educhatsim import BackendUnavailable, SessionConfig, SimEvent, Simulator, TaskSpec
+from educhatsim.llm.client import MockLLM
+from educhatsim.llm.config import ModelNotAllowed
 
 
 def wait_for(cond, timeout=10.0, every=0.02):
@@ -305,7 +305,7 @@ def test_backend_unavailable_and_haiku_only(monkeypatch):
 
 # ------------------------------------------------------------------ CLI + package surface
 def test_cli_try_and_check(tmp_path, capsys):
-    from collabsim.__main__ import main
+    from educhatsim.__main__ import main
     assert main(["try", "--backend", "template", "--n", "3", "--out", str(tmp_path), "--env-file", ""]) == 0
     md = list(tmp_path.glob("*.md"))
     js = list(tmp_path.glob("*.json"))
@@ -316,11 +316,11 @@ def test_cli_try_and_check(tmp_path, capsys):
 
 
 def test_slim_package_surface():
-    assert collabsim.__version__ == "0.5.3"
-    assert collabsim.__all__ == ["Simulator", "Session", "SessionConfig", "ParticipantSpec", "SimEvent", "TaskSpec",
-                                 "CollabSimError", "BackendUnavailable", "CapacityError", "__version__"]
-    subpackages = {m.name for m in pkgutil.iter_modules(collabsim.__path__, "collabsim.") if m.ispkg}
-    assert subpackages == {"collabsim.lang", "collabsim.llm", "collabsim.models", "collabsim.runtime", "collabsim.sim"}
+    assert educhatsim.__version__ == "0.6.0"
+    assert educhatsim.__all__ == ["Simulator", "Session", "SessionConfig", "ParticipantSpec", "SimEvent", "TaskSpec",
+                                 "EduChatSimError", "BackendUnavailable", "CapacityError", "__version__"]
+    subpackages = {m.name for m in pkgutil.iter_modules(educhatsim.__path__, "educhatsim.") if m.ispkg}
+    assert subpackages == {"educhatsim.lang", "educhatsim.llm", "educhatsim.models", "educhatsim.runtime", "educhatsim.sim"}
     for name in sorted(subpackages):
         importlib.import_module(name)
     assert "fastapi" not in sys.modules and "uvicorn" not in sys.modules

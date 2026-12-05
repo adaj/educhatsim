@@ -1,6 +1,6 @@
 """Public API: `Simulator` (one per app) and `Session` (one per simulated group chat).
 
-    from collabsim import Simulator
+    from educhatsim import Simulator
     sim = Simulator(api_key="sk-ant-...")             # or backend="template" / "mock" offline
     s = sim.new_session(n_students=4, task="sci-enzyme-01", language="pt-BR",
                         participants=["Adelson", {"name": "Bot", "avatar": "bot.png"}])
@@ -374,7 +374,7 @@ class Session:
                 return self
             self._live.start()
             if self._thread is None and self._live.active:
-                self._thread = threading.Thread(target=self._run, name=f"collabsim-{self.id}", daemon=True)
+                self._thread = threading.Thread(target=self._run, name=f"educhatsim-{self.id}", daemon=True)
                 self._thread.start()
         return self
 
@@ -581,4 +581,4 @@ class Session:
         return self._live.summary()
 
     def __repr__(self) -> str:
-        return f"<collabsim.Session {self.id} {self.status} task={self.task.id} n={len(self._live.sim.state.students)}>"
+        return f"<educhatsim.Session {self.id} {self.status} task={self.task.id} n={len(self._live.sim.state.students)}>"

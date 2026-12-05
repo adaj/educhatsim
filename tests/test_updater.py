@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from collabsim.models import ContentPlan, RNG
+from educhatsim.models import ContentPlan, RNG
 
 from .conftest import add_external, add_student
 

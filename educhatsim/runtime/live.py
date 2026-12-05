@@ -1,5 +1,5 @@
 """One live simulated group chat: the engine wrapped for real-time use (internal; the public
-wrapper is collabsim.simulator.Session).
+wrapper is educhatsim.simulator.Session).
 
 The engine (sim/engine.Simulation) is the state-based simulator: code decides who speaks, when and
 what (content plans, hidden state, pilot-calibrated turn-taking); Haiku only words turns.
@@ -23,7 +23,7 @@ what (content plans, hidden state, pilot-calibrated turn-taking); Haiku only wor
   short `_ev` lock, so polling never waits on an LLM call.
 * ERRORS. An API refusal (billing / credit / spend limit / auth, persistent 429/529 after backoff),
   a connection failure, or any internal error ends the session with status "error" and a readable
-  message (collabsim.errors.friendly_message, with the underlying exception chain); released events
+  message (educhatsim.errors.friendly_message, with the underlying exception chain); released events
   are kept and nothing is raised.
 """
 from __future__ import annotations

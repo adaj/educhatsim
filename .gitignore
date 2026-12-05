@@ -10,7 +10,7 @@ build/
 results/
 .cache/
 .llm_cache/
-# private pilot study data: never commit (point COLLABSIM_PILOT_TSV at a local copy)
+# private pilot study data: never commit (point EDUCHATSIM_PILOT_TSV at a local copy)
 *.tsv
 *_private/
 trysim/

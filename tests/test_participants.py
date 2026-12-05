@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from collabsim import ParticipantSpec, Simulator
-from collabsim.models import ContentPlan
-from collabsim.sim import Simulation
-from collabsim.sim import realism
+from educhatsim import ParticipantSpec, Simulator
+from educhatsim.models import ContentPlan
+from educhatsim.sim import Simulation
+from educhatsim.sim import realism
 
 
 def manual(backend="template", **kw):

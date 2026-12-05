@@ -8,11 +8,11 @@ import typing
 
 import pytest
 
-from collabsim import Simulator
-from collabsim.models import load_task
-from collabsim.models.message import Act
-from collabsim.sim import realism
-from collabsim.sim.config import SimConfig
+from educhatsim import Simulator
+from educhatsim.models import load_task
+from educhatsim.models.message import Act
+from educhatsim.sim import realism
+from educhatsim.sim.config import SimConfig
 
 SEEDS = range(1, 13)
 
@@ -90,7 +90,7 @@ def test_offtask_spacing_no_same_speaker_runs_and_threads(template_runs, size_ru
 
 
 def test_offtask_new_topics_never_repeat_in_session(template_runs, size_runs):
-    from collabsim.sim.offtask import TOPIC_FAMILY, TOPICS_NOT_ONLINE
+    from educhatsim.sim.offtask import TOPIC_FAMILY, TOPICS_NOT_ONLINE
     for r in _all(template_runs, size_runs):
         new = [m.plan.topic for m in _stu(r) if m.plan.act == "off_task" and m.plan.anchor_turn is None]
         fams = [TOPIC_FAMILY.get(t, t) for t in new]
@@ -176,9 +176,9 @@ def test_nobody_absent_is_ever_mentioned(template_runs, mock_runs, size_runs):
 
 
 def test_no_ping_few_shots_or_banks():
-    from collabsim.lang import pt_br
-    from collabsim.llm.prompts import fewshots, realizer_prefix
-    from collabsim.sim.realizer import FILLER
+    from educhatsim.lang import pt_br
+    from educhatsim.llm.prompts import fewshots, realizer_prefix
+    from educhatsim.sim.realizer import FILLER
     assert not any("ping" in k for k in FILLER) and not any("ping" in k for k in pt_br.FILLER)
     assert {f["act"] for f in fewshots() + pt_br.fewshots()} <= set(typing.get_args(Act))
     r = _run("mock", seeds=[1])[0]
@@ -216,7 +216,7 @@ def test_typos_sparse_one_per_message(template_runs):
 
 
 def test_typo_unit_at_most_one_word_changed():
-    from collabsim.models.rng import RNG
+    from educhatsim.models.rng import RNG
     r = _run("template", seeds=[2])[0]
     s = r.state.students[0]
     s.traits.typo_rate = 0.12   # p(message) = .3
@@ -233,7 +233,7 @@ def test_typo_unit_at_most_one_word_changed():
 
 
 def test_prompt_no_longer_asks_for_typos():
-    from collabsim.llm.prompts import realizer_prefix
+    from educhatsim.llm.prompts import realizer_prefix
     r = _run("mock", seeds=[1])[0]
     assert "erros de digitação de vez em quando" not in realizer_prefix(r.task, r.state)
     assert "erros de digitação de vez em quando" not in realizer_prefix(r.task)   # typos are added in code
@@ -267,7 +267,7 @@ def test_world_consistency(template_runs, mock_runs, size_runs):
 
 
 def test_time_of_day_param_and_prompt():
-    from collabsim.llm.prompts import realizer_prefix
+    from educhatsim.llm.prompts import realizer_prefix
     r = _run("mock", seeds=[4], time_of_day="noite")[0]
     assert r.state.context["time_of_day"] == "noite"
     assert "Período do dia: noite" in realizer_prefix(r.task, r.state)
@@ -316,7 +316,7 @@ def test_closing_synthesis_when_complete(template_runs, mock_runs, size_runs):
 
 # ------------------------------------------------------------------ 9. framed content statements
 def test_fact_statements_framed_not_fragments(template_runs):
-    from collabsim.lang.pt_br import FACT_LEADS_FRAMED as FRAMED, NATURAL_LEADS, NEUTRAL_LEAD
+    from educhatsim.lang.pt_br import FACT_LEADS_FRAMED as FRAMED, NATURAL_LEADS, NEUTRAL_LEAD
     FACT_LEADS_FRAMED = list(FRAMED) + list(NATURAL_LEADS) + [NEUTRAL_LEAD]   # capped leads are swapped
     for r in template_runs:
         for m in _stu(r):
@@ -332,8 +332,8 @@ def test_fact_statements_framed_not_fragments(template_runs):
 
 
 def test_llm_request_carries_format_and_continuation_lines():
-    from collabsim.llm.prompts import realizer_request
-    from collabsim.models.message import ContentPlan
+    from educhatsim.llm.prompts import realizer_request
+    from educhatsim.models.message import ContentPlan
     r = _run("mock", seeds=[1])[0]
     st, s = r.state, r.state.students[0]
     f = s.known_facts[0]

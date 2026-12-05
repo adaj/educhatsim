@@ -1,12 +1,12 @@
 """Command line: a quick whole-chat run, a small batch, and an API connection check.
 
-    python -m collabsim try   --env-file .env --n 4 --language pt-BR [--task sci-enzyme-01] [--seed 1]
+    python -m educhatsim try   --env-file .env --n 4 --language pt-BR [--task sci-enzyme-01] [--seed 1]
                               [--backend llm|mock|template] [--out trysim] [--max-minutes M]
                               [--pace pilot|brisk] [--conflict low|normal|high]
-    python -m collabsim batch --env-file .env --seeds 1,2,3,4 --n 2,4,6 --language pt-BR
+    python -m educhatsim batch --env-file .env --seeds 1,2,3,4 --n 2,4,6 --language pt-BR
                               [--task sci-enzyme-01] [--pace pilot|brisk] [--conflict ...]
                               [--backend llm|mock|template] [--out trysim] [--max-sessions 12] [--yes]
-    python -m collabsim check --env-file .env
+    python -m educhatsim check --env-file .env
 
 `try` writes <out>/<stamp>.md (readable transcript) and <stamp>.json (full research record) and
 prints usage/cost. `batch` runs every (n, seed) pair sequentially into <out>/<stamp>/<n>-<seed>.md
@@ -55,7 +55,7 @@ def cmd_try(a) -> int:
     atomic_write_json(out / f"{stamp}.json", rec)
     cfg = {"n_students": a.n, "task": a.task, "language": a.language, "seed": s.seed, "backend": a.backend,
            "pace": a.pace, "conflict": a.conflict}
-    (out / f"{stamp}.md").write_text(mask(transcript_md(f"collabsim try {stamp}", cfg, s, events)), encoding="utf-8")
+    (out / f"{stamp}.md").write_text(mask(transcript_md(f"educhatsim try {stamp}", cfg, s, events)), encoding="utf-8")
     print(f"done in {time.time() - t0:.0f}s: {len(events)} events, status={s.status}, ended={s.ended_reason}, "
           f"calls={u['calls']}, usd={u['usd']:.4f}")
     if s.error:
@@ -184,7 +184,7 @@ def cmd_batch(a) -> int:
         cfg = {"n_students": n, "task": a.task, "language": a.language, "seed": seed, "backend": a.backend,
                "pace": a.pace, "conflict": a.conflict}
         atomic_write_json(out / f"{n}-{seed}.json", rec)
-        (out / f"{n}-{seed}.md").write_text(mask(transcript_md(f"collabsim batch {n}-{seed}", cfg, s, events)),
+        (out / f"{n}-{seed}.md").write_text(mask(transcript_md(f"educhatsim batch {n}-{seed}", cfg, s, events)),
                                             encoding="utf-8")
         st = session_stats(rec, u)
         st["seed"], st["status"] = seed, s.status
@@ -197,7 +197,7 @@ def cmd_batch(a) -> int:
         s.close()
     cols = ["n", "seed", "messages", "minutes", "msgs_per_student", "max_gap_s", "voiced", "discussed",
             "idk_share", "offtask_share", "ended", "calls", "usd"]
-    lines = [f"# collabsim batch {out.name}", "",
+    lines = [f"# educhatsim batch {out.name}", "",
              f"task {a.task} [{a.language}], pace {a.pace}, conflict {a.conflict}, backend {a.backend}; "
              f"estimate before the run: US${est:.2f}", "",
              "| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
@@ -227,7 +227,7 @@ def cmd_check(a) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m collabsim", description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(prog="python -m educhatsim", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     t = sub.add_parser("try", help="run one whole chat and write a transcript")
     t.add_argument("--env-file", default=".env")

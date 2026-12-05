@@ -3,12 +3,12 @@ import json
 
 import pytest
 
-from collabsim.llm import LLMClient, LLMRealizer, LLMRequest, MockLLM, ModelConfig, make_client
-from collabsim.llm.client import AnthropicBackend
-from collabsim.llm.prompts import fewshots, realizer_prefix
-from collabsim.models import load_task
-from collabsim.sim import Simulation
-from collabsim.sim.factory import build_session
+from educhatsim.llm import LLMClient, LLMRealizer, LLMRequest, MockLLM, ModelConfig, make_client
+from educhatsim.llm.client import AnthropicBackend
+from educhatsim.llm.prompts import fewshots, realizer_prefix
+from educhatsim.models import load_task
+from educhatsim.sim import Simulation
+from educhatsim.sim.factory import build_session
 
 
 def _req(**kw):
@@ -42,18 +42,18 @@ def test_cache_aware_usage_metering():
 
 
 def test_model_config_pinned_and_env_override(monkeypatch):
-    from collabsim.llm.config import ModelNotAllowed
+    from educhatsim.llm.config import ModelNotAllowed
     m = ModelConfig()
     assert m.student == m.judge == "claude-haiku-5-5" and set(ModelConfig.model_fields) == {"student", "judge"}
-    monkeypatch.setenv("COLLABSIM_STUDENT_MODEL", "claude-haiku-5-5")
+    monkeypatch.setenv("EDUCHATSIM_STUDENT_MODEL", "claude-haiku-5-5")
     assert ModelConfig.from_env().student == "claude-haiku-5-5"
-    monkeypatch.setenv("COLLABSIM_JUDGE_MODEL", "claude-sonnet-5-5")
+    monkeypatch.setenv("EDUCHATSIM_JUDGE_MODEL", "claude-sonnet-5-5")
     with pytest.raises(ModelNotAllowed, match="haiku"):
         ModelConfig.from_env()
 
 
 def test_haiku_only_allowlist_everywhere():
-    from collabsim.llm.config import ModelNotAllowed, price_for
+    from educhatsim.llm.config import ModelNotAllowed, price_for
     for bad in ("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-4-5", "gpt-4"):
         with pytest.raises(ModelNotAllowed):
             LLMRequest(model=bad, purpose="x", suffix="hi")
@@ -137,7 +137,7 @@ def test_leakage_guard_regenerate_and_fallback():
 
 def test_llm_guard_catches_paraphrase_and_merged_check_is_one_call():
     """A leak the keyphrase check misses is caught by the merged Haiku check (guard+audit, 1 call)."""
-    from collabsim.llm import mock
+    from educhatsim.llm import mock
 
     # paraphrases with no keyphrase (the code check cannot see them); D1 v4: the flag carries a quote
     para = {"f_denature": "if its super hot the shape gets wrecked and it just stops",
@@ -170,7 +170,7 @@ def test_llm_guard_catches_paraphrase_and_merged_check_is_one_call():
 
 
 def test_deterministic_acts_are_templated():
-    from collabsim.llm.realizer import TEMPLATED_ACTS
+    from educhatsim.llm.realizer import TEMPLATED_ACTS
     sim = build_session("sci-enzyme-01", 6, realizer="mock")
     sim.run()
     log = sim.realizer.log
@@ -193,7 +193,7 @@ def test_slippage_audit_logged():
 
 def test_haiku_lock_backend(monkeypatch):
     """Backend refuses non-Haiku even for a request built without validation."""
-    from collabsim.llm.config import ALLOWED_MODELS, ModelNotAllowed
+    from educhatsim.llm.config import ALLOWED_MODELS, ModelNotAllowed
     assert ALLOWED_MODELS == frozenset({"claude-haiku-5-5"})
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-0000")
     be = AnthropicBackend()

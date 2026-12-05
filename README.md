@@ -1,4 +1,4 @@
-# CollabSim
+# EduChatSim
 
 A **simulator of small-group student chats** for collaborative learning, as a Python package. A UI
 (for example a Gradio app) imports it directly: it creates simulated groups of 2–10 students
@@ -20,7 +20,7 @@ Version 0.5.3. Languages: pt-BR (default, the calibration language) and English.
 ## Install
 
 ```bash
-pip install "git+https://github.com/adaj/collabsim@v0.5.3"
+pip install "git+https://github.com/adaj/educhatsim@v0.5.3"
 ```
 
 Python ≥ 3.11. Dependencies: `pydantic`, `pyyaml`, `anthropic`. Task and language data ship in the wheel.
@@ -28,7 +28,7 @@ Python ≥ 3.11. Dependencies: `pydantic`, `pyyaml`, `anthropic`. Task and langu
 ## Quick start
 
 ```python
-from collabsim import Simulator
+from educhatsim import Simulator
 
 sim = Simulator(api_key="sk-ant-...")          # or ANTHROPIC_API_KEY; backend="template" / "mock" offline
 print(sim.check_connection())                  # {"ok": True, "model": "claude-haiku-5-5", ...}
@@ -61,14 +61,14 @@ events = s.run_to_end()  # the rest of the chat
 CLI (the key comes from `--env-file` or `ANTHROPIC_API_KEY` and is never printed):
 
 ```bash
-python -m collabsim check --env-file .env                      # one 1-token Haiku call: key, network, billing
-python -m collabsim try --env-file .env --n 4 --language pt-BR # one whole chat -> trysim/<stamp>.md / .json
-python -m collabsim try --backend mock --n 4 --language pt-BR  # offline
-python -m collabsim try --env-file .env --n 4 --pace brisk --conflict high
+python -m educhatsim check --env-file .env                      # one 1-token Haiku call: key, network, billing
+python -m educhatsim try --env-file .env --n 4 --language pt-BR # one whole chat -> trysim/<stamp>.md / .json
+python -m educhatsim try --backend mock --n 4 --language pt-BR  # offline
+python -m educhatsim try --env-file .env --n 4 --pace brisk --conflict high
 # a small real-Haiku batch, one session after another: prints a cost estimate and asks y/N (--yes skips);
 # writes trysim/<stamp>/<n>-<seed>.md/.json and summary.md (per-session stats and totals); at most
 # --max-sessions (12) sessions unless raised
-python -m collabsim batch --env-file .env --seeds 1,2,3,4 --n 2,4,6 --language pt-BR
+python -m educhatsim batch --env-file .env --seeds 1,2,3,4 --n 2,4,6 --language pt-BR
 ```
 
 ## API
@@ -165,7 +165,7 @@ cause chain and a hint, e.g.
 > CERTIFICATE_VERIFY_FAILED] … <- ssl.SSLCertVerificationError: …
 
 Hints: `ssl`, `proxy`, `dns`, `timeout`, `refused`, `reset`. Run `sim.check_connection()` (or
-`python -m collabsim check`) at app start-up to diagnose before a session fails. Requests time out
+`python -m educhatsim check`) at app start-up to diagnose before a session fails. Requests time out
 after 30 s; connection failures are retried twice (2 s, 5 s) after the SDK's own 2 retries. The
 caller's thread only sees `ValueError` (bad config, task or sender), `CapacityError`, and
 `BackendUnavailable` (no key, at construction).
@@ -198,7 +198,7 @@ Priced with Haiku 5.5 rates ($0.10 in, $0.125 cache write, $0.01 cache read, $0.
 latest real-Haiku session (0.5.0, 4 students, 30 messages) used 52 calls for US$0.0068, about
 US$0.00013 per call. A 0.5.1 default-pace session is about twice as long (n=4: ~50–60 messages,
 ~40% of them template lines that need no call, ~2.7 calls per Haiku turn): **≈ US$0.01–0.015 per
-session of ~32 min** (≈ $0.02–0.03 per hour of chat). `python -m collabsim batch` prints an estimate
+session of ~32 min** (≈ $0.02–0.03 per hour of chat). `python -m educhatsim batch` prints an estimate
 from a free dry run before it starts (the suggested 12-session batch: ≈ US$0.14, printed with a ×1.3
 margin as ≈ US$0.18). Plus ≈ $0.0001 per participant message and about one
 turn's cost per pre-generated turn discarded because a message arrived; a task draft ≈ $0.003. There
@@ -300,7 +300,7 @@ With a local copy of the corpus (a TSV with columns `Group`, `Username`, `Timest
 tests that recompute the targets run (they skip otherwise), and the JSON can be regenerated:
 
 ```bash
-export COLLABSIM_PILOT_TSV=/path/to/corpus.tsv   # keep it outside the repo (*.tsv is gitignored)
+export EDUCHATSIM_PILOT_TSV=/path/to/corpus.tsv   # keep it outside the repo (*.tsv is gitignored)
 pytest tests/test_structure.py
 python -m tests.support.pilot_stats              # rewrites tests/support/data/pilot_targets.json
 ```
@@ -308,7 +308,7 @@ python -m tests.support.pilot_stats              # rewrites tests/support/data/p
 ## Layout
 
 ```
-collabsim/
+educhatsim/
   __init__.py  simulator.py  types.py  errors.py  runio.py  __main__.py   public API, CLI
   runtime/     live.py (pacing, rollback, errors) interpret.py (participants' messages) taskspec.py presets.py
   sim/         engine, scheduler, planner, realizer, updater, learning (parameters), guards, groups, off-task

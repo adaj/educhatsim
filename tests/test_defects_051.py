@@ -11,17 +11,17 @@ from collections import Counter
 
 import pytest
 
-from collabsim import Simulator
-from collabsim.llm import LLMClient, MockLLM
-from collabsim.llm.mock import default_handlers
-from collabsim.llm.prompts import realizer_request
-from collabsim.models import load_task
-from collabsim.sim import Simulation, conflict
-from collabsim.sim.config import CONFLICT_PRESETS, PACE_PRESETS, SimConfig
-from collabsim.sim.content import SELF_REF_RE
-from collabsim.sim.factory import build_session
-from collabsim.sim.planner import ContentPlanner, is_content_free
-from collabsim.sim.realizer import fact_gist
+from educhatsim import Simulator
+from educhatsim.llm import LLMClient, MockLLM
+from educhatsim.llm.mock import default_handlers
+from educhatsim.llm.prompts import realizer_request
+from educhatsim.models import load_task
+from educhatsim.sim import Simulation, conflict
+from educhatsim.sim.config import CONFLICT_PRESETS, PACE_PRESETS, SimConfig
+from educhatsim.sim.content import SELF_REF_RE
+from educhatsim.sim.factory import build_session
+from educhatsim.sim.planner import ContentPlanner, is_content_free
+from educhatsim.sim.realizer import fact_gist
 from tests.support.pilot_stats import load_targets
 
 PT_TASKS = [load_task(t, language="pt-BR") for t in ("sci-enzyme-01", "math-ratio-01")]
@@ -277,7 +277,7 @@ def test_3_content_runs_capped(runs, mock_runs):
 def test_3_like_i_said_only_after_a_dispute(runs, mock_runs):
     for sim in runs + mock_runs:
         for m in _stu(sim):
-            if SELF_REF_RE.search(m.text) or __import__("collabsim.lang.pt_br", fromlist=["x"]).SELF_REF_RE.search(m.text):
+            if SELF_REF_RE.search(m.text) or __import__("educhatsim.lang.pt_br", fromlist=["x"]).SELF_REF_RE.search(m.text):
                 assert m.plan.restate, (sim.state.session_id, m.text)
 
 
@@ -312,7 +312,7 @@ def test_4_realizer_gets_a_short_gist_not_the_material_sentence():
         g = fact_gist(task, f.id)
         assert len(g.split()) < len(f.text.split()) and "card" not in g, (f.id, g)
     sim = Simulation(task, 1, n_students=4)
-    from collabsim.models import ContentPlan
+    from educhatsim.models import ContentPlan
     s = sim.state.students[0]
     fid = s.known_facts[0]
     req = realizer_request("claude-haiku-5-5", task, sim.state, s,
@@ -369,7 +369,7 @@ def test_5_owner_case_three_answer_the_proposal():
 
 # ================================================================== batch command
 def test_batch_command_template(tmp_path, monkeypatch, capsys):
-    from collabsim.__main__ import main
+    from educhatsim.__main__ import main
     monkeypatch.chdir(tmp_path)
     rc = main(["batch", "--backend", "template", "--seeds", "1,2", "--n", "2,3", "--out", str(tmp_path / "t"), "--yes"])
     assert rc == 0
@@ -387,7 +387,7 @@ def test_batch_command_template(tmp_path, monkeypatch, capsys):
 
 
 def test_batch_command_asks_and_caps(tmp_path, monkeypatch, capsys):
-    from collabsim.__main__ import main
+    from educhatsim.__main__ import main
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
 

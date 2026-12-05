@@ -2,7 +2,7 @@
 refusals yield empty text."""
 from types import SimpleNamespace
 
-from collabsim.llm.client import AnthropicBackend, LLMRequest
+from educhatsim.llm.client import AnthropicBackend, LLMRequest
 
 
 def _backend():

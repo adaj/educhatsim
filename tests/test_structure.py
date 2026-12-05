@@ -9,8 +9,8 @@ import pytest
 
 from tests.support.pilot_stats import compute_targets, load_targets, require_pilot_tsv
 from tests.support.structural import FILLER_KEYS, REPORTED_ONLY_STATS, STAT_KEYS, aggregate
-from collabsim.models import load_task
-from collabsim.sim import Simulation, transcript_for_stats
+from educhatsim.models import load_task
+from educhatsim.sim import Simulation, transcript_for_stats
 
 N_SIMS = 100
 # relative widening of the pilot leave-2-out range (absolute floor for shares)
@@ -57,7 +57,7 @@ def test_answered_question_rate_reported(sim_sessions):
 
 
 def test_pilot_targets_file_is_current():
-    """Needs the private corpus ($COLLABSIM_PILOT_TSV); skipped otherwise."""
+    """Needs the private corpus ($EDUCHATSIM_PILOT_TSV); skipped otherwise."""
     saved = load_targets()
     fresh = compute_targets(require_pilot_tsv())
     assert saved["pooled"] == pytest.approx(fresh["pooled"])
@@ -68,7 +68,7 @@ def test_pilot_targets_file_is_current():
 
 
 def test_leave_out_option():
-    """Needs the private corpus ($COLLABSIM_PILOT_TSV); skipped otherwise."""
+    """Needs the private corpus ($EDUCHATSIM_PILOT_TSV); skipped otherwise."""
     full = compute_targets(require_pilot_tsv())
     lo = compute_targets(leave_out=full["groups"][:2])
     assert len(lo["groups"]) == 5 and lo["left_out"] == full["groups"][:2]
@@ -130,7 +130,7 @@ def test_session_length_and_silence_tail(sim_stats):
     """0.5.1: the default pace gives pilot-like session lengths (reported against the pilot's leave-2-out
     range, checked loosely: 25-40 min), the silence tail's 95th percentile is inside the pilot band, and
     no silence is longer than the cap (so the pilot's p99 / max are deliberately not reproduced)."""
-    from collabsim.sim.config import SimConfig
+    from educhatsim.sim.config import SimConfig
     tg = load_targets()
     l2o = tg["leave_2_out_range"]
     print(f"\nsession minutes {sim_stats['session_minutes_median']:.1f} (pilot {tg['pooled']['session_minutes_median']:.1f} "

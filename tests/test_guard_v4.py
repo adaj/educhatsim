@@ -3,9 +3,9 @@ applied to LLM flags (2), questions are not leaks (3), fallback safety (4) and t
 harness (5)."""
 import pytest
 
-from collabsim.models import ContentPlan, RNG, load_task
-from collabsim.sim import Simulation
-from collabsim.sim.content import asserts_in, is_interrogative, leak_triggers, presupposes, true_leaks
+from educhatsim.models import ContentPlan, RNG, load_task
+from educhatsim.sim import Simulation
+from educhatsim.sim.content import asserts_in, is_interrogative, leak_triggers, presupposes, true_leaks
 
 TASK = load_task("sci-enzyme-01")
 
@@ -57,10 +57,10 @@ def test_3_heuristic_units():
 # ================================================================== Fixes 1, 2: evidence-required LLM flags
 import json  # noqa: E402
 
-from collabsim.llm import LLMClient, LLMRealizer, MockLLM  # noqa: E402
-from collabsim.llm.mock import default_handlers  # noqa: E402
-from collabsim.models import Message  # noqa: E402
-from collabsim.sim.content import validate_llm_flag  # noqa: E402
+from educhatsim.llm import LLMClient, LLMRealizer, MockLLM  # noqa: E402
+from educhatsim.llm.mock import default_handlers  # noqa: E402
+from educhatsim.models import Message  # noqa: E402
+from educhatsim.sim.content import validate_llm_flag  # noqa: E402
 
 
 def _v(s, draft, item, quote, st=None, plan=None):
@@ -125,8 +125,8 @@ def test_1_realizer_logs_rejected_flags_and_does_not_fall_back():
 
 
 # ================================================================== Fix 4: fallback safety
-from collabsim.llm.realizer import MINIMAL_ACT_LINES  # noqa: E402
-from collabsim.sim import promptleak  # noqa: E402
+from educhatsim.llm.realizer import MINIMAL_ACT_LINES  # noqa: E402
+from educhatsim.sim import promptleak  # noqa: E402
 
 
 def test_4_fallback_never_equals_a_rejected_draft_and_passes_final_checks():
@@ -141,10 +141,10 @@ def test_4_fallback_never_equals_a_rejected_draft_and_passes_final_checks():
                                          "leaked_items": [{"id": "f_optimum", "quote": "best temp"}]})
     llm = LLMRealizer(LLMClient(MockLLM(h)))
     plan = ContentPlan(act="question", kc="kc_temp", asked_fact="f_optimum", target_len=7)
-    import collabsim.sim.content as content
+    import educhatsim.sim.content as content
     orig = content.validate_llm_flag
     try:  # simulate a checker whose flags survive validation
-        import collabsim.llm.realizer as R
+        import educhatsim.llm.realizer as R
         R.validate_llm_flag = lambda *a, **k: (True, "true_leak")
         llm.realize(plan, s, TASK, RNG(0), sim.names, st=sim.state)
     finally:
@@ -169,7 +169,7 @@ def test_4_minimal_line_when_no_safe_variant():
 
 
 def test_4_mock_sessions_have_zero_post_guard_leaks():
-    from collabsim.sim.factory import build_session
+    from educhatsim.sim.factory import build_session
     for seed in range(4):
         sim = build_session(("sci-enzyme-01", "math-ratio-01")[seed % 2], seed, realizer="mock")
         sim.run()

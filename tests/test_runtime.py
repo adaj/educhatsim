@@ -1,4 +1,4 @@
-"""Live-session runtime (collabsim.runtime.live via the public Simulator): real-time pacing (fake
+"""Live-session runtime (educhatsim.runtime.live via the public Simulator): real-time pacing (fake
 clock), external participants, errors, caps. Most tests drive the internal LiveSession's
 pump() directly (no background thread) for determinism; test_api.py covers the threaded API."""
 import json
@@ -6,10 +6,10 @@ import re
 
 import pytest
 
-from collabsim.llm.client import LLMClient, MockLLM
-from collabsim.models import ContentPlan
-from collabsim import CapacityError, Simulator
-from collabsim.runtime.interpret import Interpreter, build_plan, heuristic_interpretation
+from educhatsim.llm.client import LLMClient, MockLLM
+from educhatsim.models import ContentPlan
+from educhatsim import CapacityError, Simulator
+from educhatsim.runtime.interpret import Interpreter, build_plan, heuristic_interpretation
 
 
 class FakeClock:
@@ -317,7 +317,7 @@ def test_pt_service_session_language():
 
 
 def test_en_service_session_language():
-    from collabsim.sim.realizer import PT_MARKERS_RE
+    from educhatsim.sim.realizer import PT_MARKERS_RE
     _, s, _ = make(n_students=4, pacing={"mode": "sync"}, language="en", max_minutes=15)
     s.run_sync()
     assert s.sim.task.language == "en"

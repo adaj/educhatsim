@@ -1,10 +1,10 @@
 """Groups of 2-10 students (role cycling, misconception sampling, structure)."""
 import pytest
 
-from collabsim.models import RNG, load_task
-from collabsim.sim.config import SimConfig
-from collabsim.sim.engine import Simulation
-from collabsim.sim.group import assign_roles, generate_group
+from educhatsim.models import RNG, load_task
+from educhatsim.sim.config import SimConfig
+from educhatsim.sim.engine import Simulation
+from educhatsim.sim.group import assign_roles, generate_group
 
 TASKS = ("sci-enzyme-01", "math-ratio-01")
 

@@ -5,11 +5,11 @@ import re
 
 import pytest
 
-from collabsim.llm.client import AnthropicBackend, LLMClient, LLMRequest, MockLLM, approx_tokens
-from collabsim.llm.config import MAX_TOKENS, MIN_CACHEABLE_TOKENS
-from collabsim.llm.realizer import CONTENT_ACTS, is_templated
-from collabsim.models.message import ContentPlan
-from collabsim.sim.factory import build_session
+from educhatsim.llm.client import AnthropicBackend, LLMClient, LLMRequest, MockLLM, approx_tokens
+from educhatsim.llm.config import MAX_TOKENS, MIN_CACHEABLE_TOKENS
+from educhatsim.llm.realizer import CONTENT_ACTS, is_templated
+from educhatsim.models.message import ContentPlan
+from educhatsim.sim.factory import build_session
 
 
 class FakeSDK:
@@ -97,9 +97,9 @@ def test_every_production_prefix_is_cacheable_and_read_after_warmup():
 def test_check_and_interpret_prefixes_are_cacheable():
     """The per-turn check prefix and the interpretation prefix stay above the cache minimum in both
     languages (and for both library tasks), so each is written once and read afterwards."""
-    from collabsim.llm.prompts import check_request, judge_prefix
-    from collabsim.models import load_task
-    from collabsim.runtime.interpret import interpret_prefix
+    from educhatsim.llm.prompts import check_request, judge_prefix
+    from educhatsim.models import load_task
+    from educhatsim.runtime.interpret import interpret_prefix
     for tid in ("sci-enzyme-01", "math-ratio-01"):
         for lg in ("en", "pt-BR"):
             task = load_task(tid, language=lg)

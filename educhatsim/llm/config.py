@@ -2,7 +2,7 @@
 
 Every LLM role uses claude-haiku-5-5. The allowlist below is enforced when a ModelConfig, an
 LLMRequest or a backend call is constructed with any other model. Env overrides
-(COLLABSIM_STUDENT_MODEL, COLLABSIM_JUDGE_MODEL) may only select allowed models.
+(EDUCHATSIM_STUDENT_MODEL, EDUCHATSIM_JUDGE_MODEL) may only select allowed models.
 
 Prices from platform.claude.com/docs/en/about-claude/pricing (Haiku 5.5, <=100k-token tier).
 """
@@ -11,6 +11,11 @@ from __future__ import annotations
 import os
 
 from pydantic import BaseModel, field_validator
+
+def _env(name: str, default: str) -> str:
+    """EDUCHATSIM_<name>, aceitando o nome antigo COLLABSIM_<name> (até a 0.7)."""
+    return os.environ.get(f"EDUCHATSIM_{name}") or os.environ.get(f"COLLABSIM_{name}") or default
+
 
 ALLOWED_MODELS: frozenset[str] = frozenset({"claude-haiku-5-5"})
 DEFAULT_MODEL = "claude-haiku-5-5"
@@ -71,8 +76,8 @@ class ModelConfig(BaseModel):
 
     @classmethod
     def from_env(cls) -> "ModelConfig":
-        return cls(student=check_model(os.environ.get("COLLABSIM_STUDENT_MODEL", DEFAULT_MODEL)),
-                   judge=check_model(os.environ.get("COLLABSIM_JUDGE_MODEL", DEFAULT_MODEL)))
+        return cls(student=check_model(_env("STUDENT_MODEL", DEFAULT_MODEL)),
+                   judge=check_model(_env("JUDGE_MODEL", DEFAULT_MODEL)))
 
     def manifest(self) -> dict:
         return {**self.model_dump(), "policy": "haiku-only (allowlist enforced)"}

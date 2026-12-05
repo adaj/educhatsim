@@ -22,14 +22,14 @@ import math
 
 import pytest
 
-from collabsim.llm import LLMClient, MockLLM
-from collabsim.llm.mock import default_handlers
-from collabsim.llm.realizer import is_templated
-from collabsim.models import ContentPlan, load_task
-from collabsim.models.student import MisconceptionState
-from collabsim.sim import Simulation, realism
-from collabsim.sim.factory import build_session
-from collabsim.sim.realizer import TemplateRealizer, reason_clause
+from educhatsim.llm import LLMClient, MockLLM
+from educhatsim.llm.mock import default_handlers
+from educhatsim.llm.realizer import is_templated
+from educhatsim.models import ContentPlan, load_task
+from educhatsim.models.student import MisconceptionState
+from educhatsim.sim import Simulation, realism
+from educhatsim.sim.factory import build_session
+from educhatsim.sim.realizer import TemplateRealizer, reason_clause
 from tests.conftest import add_student
 from tests.support import coherence_audit as audit
 
@@ -366,7 +366,7 @@ def test_r5_closing_okays_are_worded_by_the_model_and_add_nothing_proposed(mock_
 
 # ================================================================== Q1 dialogue state
 def test_q1_credit_only_for_what_the_peer_said():
-    from collabsim.sim.content import credit_source, fix_peer_attribution
+    from educhatsim.sim.content import credit_source, fix_peer_attribution
     sim = _started(ENZ, n=3, seed=6)
     st = sim.state
     a, b, c = st.students

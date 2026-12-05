@@ -11,17 +11,17 @@ import re
 
 import pytest
 
-from collabsim.llm import LLMClient, LLMRealizer, MockLLM
-from collabsim.llm.client import approx_tokens
-from collabsim.llm.config import MIN_CACHEABLE_TOKENS
-from collabsim.llm.mock import default_handlers
-from collabsim.llm.prompts import coherence_prefix, say_this
-from collabsim.llm.realizer import instruction_payloads, needs_coherence
-from collabsim.models import ContentPlan, load_task
-from collabsim.models.task import fold
-from collabsim.sim import Simulation, coherence, intents, promptleak, realism
-from collabsim.sim.factory import build_session
-from collabsim.sim.realizer import TemplateRealizer
+from educhatsim.llm import LLMClient, LLMRealizer, MockLLM
+from educhatsim.llm.client import approx_tokens
+from educhatsim.llm.config import MIN_CACHEABLE_TOKENS
+from educhatsim.llm.mock import default_handlers
+from educhatsim.llm.prompts import coherence_prefix, say_this
+from educhatsim.llm.realizer import instruction_payloads, needs_coherence
+from educhatsim.models import ContentPlan, load_task
+from educhatsim.models.task import fold
+from educhatsim.sim import Simulation, coherence, intents, promptleak, realism
+from educhatsim.sim.factory import build_session
+from educhatsim.sim.realizer import TemplateRealizer
 from tests.support import coherence_audit as audit
 
 LANGS = ("pt-BR", "en")
@@ -142,9 +142,9 @@ def test_1_every_instruction_is_flagged_by_the_guard():
 
 
 def test_1_bank_and_task_lines_are_never_flagged():
-    from collabsim import lang
-    from collabsim.lang import pt_br
-    from collabsim.sim import realizer as R
+    from educhatsim import lang
+    from educhatsim.lang import pt_br
+    from educhatsim.sim import realizer as R
     skip = re.compile(r"NOTE|^REALISM|^PROMPT_LEAK|_RE$|^(STYLE_GUIDE|H|REPHRASE|STRICT|FACT_LEAD_HINTS|TASK_LABELS|"
                       r"LEAD_FORMS|LEAD_PREFIX|PERIOD_WORDS|ROLE_WORDS_RE|CARD_REPLACE|STOPWORDS|QUESTION_START|"
                       r"TYPO_ABBREV|INTERFACE|PROCEDURAL|INTERFACE_INTENTS|PROCEDURAL_INTENTS|TOPICS|PERIOD_NAMES)$")
@@ -363,7 +363,7 @@ def test_2_coherence_prefix_is_cacheable():
 
 # ================================================================== (3) tag questions
 def test_3_tag_questions_are_capped(runs, mock_runs):
-    from collabsim.sim.config import SimConfig
+    from educhatsim.sim.config import SimConfig
     cap = SimConfig().tag_share_cap
     for sim in runs + mock_runs:
         stu = _stu(sim)
@@ -399,7 +399,7 @@ def test_4_pinged_students_answer(runs):
 def test_4_a_pinged_holder_answers_with_the_pilot_rate():
     """A classmate asked by name about a fact they hold answers (planner._respond_to_peer) at about the
     pilot reply rate; one who lacks it says so ("no meu nao tem isso")."""
-    from collabsim.models.session import OpenAddress
+    from educhatsim.models.session import OpenAddress
     ans = no = 0
     for seed in range(60):
         sim = _started(ENZ, n=3, seed=seed, turns=4)
@@ -446,7 +446,7 @@ def _repeating_handlers():
     """A model that tacks the speaker's first card fact onto every content line it writes."""
     h = default_handlers()
     base = h["realize"]
-    from collabsim.models.student import StudentState
+    from educhatsim.models.student import StudentState
 
     def rep(req):
         out = base(req)
@@ -498,8 +498,8 @@ def test_6_every_belief_has_a_rationale_and_the_template_uses_it():
 
 
 def test_6_a_pressed_holder_gives_a_reason():
-    from collabsim.models.session import OpenAddress
-    from collabsim.models.student import MisconceptionState
+    from educhatsim.models.session import OpenAddress
+    from educhatsim.models.student import MisconceptionState
     kinds = []
     for seed in range(40):
         sim = _started(ENZ, n=3, seed=seed, turns=3)

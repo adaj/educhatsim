@@ -1,10 +1,10 @@
 """Schema validation, serialization round-trips, snapshot/restore exact replay."""
 import json
 
-from collabsim.models import RNG, StudentState, Task, list_tasks, load_task
-from collabsim.models.session import SessionState
-from collabsim.sim import Simulation
-from collabsim.sim.group import generate_group
+from educhatsim.models import RNG, StudentState, Task, list_tasks, load_task
+from educhatsim.models.session import SessionState
+from educhatsim.sim import Simulation
+from educhatsim.sim.group import generate_group
 
 
 def test_tasks_load_and_validate():
@@ -20,7 +20,7 @@ def test_tasks_load_and_validate():
 def test_legacy_task_keys_and_families_load():
     """Older task dicts (quiz / transfer keys, unknown flip families) still load: the extra keys are
     ignored and the unknown families dropped, with warnings from validate_spec."""
-    from collabsim.runtime.taskspec import validate_spec
+    from educhatsim.runtime.taskspec import validate_spec
     d = load_task("sci-enzyme-01").model_dump(mode="json")
     d["quiz"] = [{"id": "q1"}]
     d["transfer"] = {"stem": "x"}
@@ -72,7 +72,7 @@ def test_rng_state_roundtrip():
 
 
 def test_snapshot_restore_exact_replay():
-    from collabsim.models import ContentPlan
+    from educhatsim.models import ContentPlan
     for seed in (42, 43):
         sim = Simulation("sci-enzyme-01", seed)
         sim.add_participant("e1", "Ana")

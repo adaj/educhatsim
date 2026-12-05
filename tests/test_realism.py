@@ -5,13 +5,13 @@ import re
 
 import pytest
 
-from collabsim.llm import LLMClient, LLMRealizer, MockLLM
-from collabsim.llm.mock import default_handlers
-from collabsim.llm.prompts import realizer_request
-from collabsim.models import ContentPlan, RNG, load_task
-from collabsim.sim import Simulation
-from collabsim.sim.factory import build_session
-from collabsim.sim.realizer import TemplateRealizer, strip_card_announcement
+from educhatsim.llm import LLMClient, LLMRealizer, MockLLM
+from educhatsim.llm.mock import default_handlers
+from educhatsim.llm.prompts import realizer_request
+from educhatsim.models import ContentPlan, RNG, load_task
+from educhatsim.sim import Simulation
+from educhatsim.sim.factory import build_session
+from educhatsim.sim.realizer import TemplateRealizer, strip_card_announcement
 
 TASKS = ("sci-enzyme-01", "math-ratio-01")
 SHARE_RE = re.compile(r"share (from|frm|form) my card", re.I)
@@ -92,7 +92,7 @@ def test_fix1_llm_realizer_cleans_model_output():
 
 
 # ------------------------------------------------------------------ Fix 2: anti-repetition
-from collabsim.sim import repetition as rep  # noqa: E402
+from educhatsim.sim import repetition as rep  # noqa: E402
 
 
 def test_fix2_never_same_string_twice_in_a_row(template_sims):
@@ -127,7 +127,7 @@ def test_fix2_no_verbatim_off_task_reuse_and_persistence(template_sims):
 
 
 def test_fix2_topics_assigned_and_bank_large():
-    from collabsim.sim.offtask import TOPICS, TOPICS_PER_STUDENT
+    from educhatsim.sim.offtask import TOPICS, TOPICS_PER_STUDENT
     assert len(TOPICS) >= 20 and all(len(v[1]) >= 5 for v in TOPICS.values())
     sim = Simulation("sci-enzyme-01", 4)
     for s in sim.state.students:
@@ -135,7 +135,7 @@ def test_fix2_topics_assigned_and_bank_large():
 
 
 def test_fix2_same_content_question_not_reasked(template_sims):
-    from collabsim.sim.planner import REASK_WINDOW
+    from educhatsim.sim.planner import REASK_WINDOW
     n_follow = 0
     for sim in template_sims:
         stu = [m for m in sim.state.messages if m.kind == "student"]
@@ -191,7 +191,7 @@ def test_fix2_guard_regenerates_llm_line_and_logs():
 
 
 def test_fix2_realizer_prompt_carries_own_lines_and_off_task_topics():
-    from collabsim.models import Message
+    from educhatsim.models import Message
     task = load_task("sci-enzyme-01")
     sim = Simulation("sci-enzyme-01", 3)
     st = sim.state
@@ -208,7 +208,7 @@ def test_fix2_realizer_prompt_carries_own_lines_and_off_task_topics():
 
 
 # ------------------------------------------------------------------ Fix 3: contradictory sampling
-from collabsim.sim.group import generate_group  # noqa: E402
+from educhatsim.sim.group import generate_group  # noqa: E402
 
 
 @pytest.mark.parametrize("tid", TASKS)
@@ -282,8 +282,8 @@ def test_fix4_no_hedge_claim_without_misconception(template_sims):
 
 
 # ------------------------------------------------------------------ Fix 5: peer responsiveness
-from collabsim.models import Message  # noqa: E402
-from collabsim.sim.scheduler import Scheduler, can_answer  # noqa: E402
+from educhatsim.models import Message  # noqa: E402
+from educhatsim.sim.scheduler import Scheduler, can_answer  # noqa: E402
 
 
 def _q_state(asked_fact="f_reuse"):
@@ -383,7 +383,7 @@ def test_v2_fix1_references_are_short_and_marked(template_sims):
 
 
 def test_v2_fix1_misconception_not_revoiced_unless_challenged(template_sims):
-    from collabsim.sim.planner import ContentPlanner
+    from educhatsim.sim.planner import ContentPlanner
     bad = 0
     for sim in template_sims:
         st = sim.state
@@ -403,7 +403,7 @@ def test_v2_fix1_misconception_not_revoiced_unless_challenged(template_sims):
 
 def test_v2_fix1_reference_prompt_says_do_not_announce():
     task = load_task("sci-enzyme-01")
-    from collabsim.llm.prompts import say_this
+    from educhatsim.llm.prompts import say_this
     f = task.facts[0].id
     txt = say_this(task, ContentPlan(act="explain", kc=task.facts[0].kc, claim="fact", fact_ids=[f],
                                      is_correct=True, reference=True), {})
@@ -430,7 +430,7 @@ def test_v2_fix2_no_self_agreement(template_sims):
 
 def test_v2_fix2_rule_unit(make_state, task, params, cfg):
     from tests.conftest import add_student
-    from collabsim.sim.planner import ContentPlanner
+    from educhatsim.sim.planner import ContentPlanner
     st = make_state()
     a, b = st.roster[0], st.roster[1]
     add_student(st, a, ContentPlan(act="on_task_claim", kc="kc_surface", claim="correct", is_correct=True))
@@ -447,8 +447,8 @@ def test_v2_fix3_monologue_cap(template_sims):
     import json
     from tests.support.structural import run_lengths, run_stats
     from tests.support.pilot_stats import load_targets
-    from collabsim.sim import transcript_for_stats
-    from collabsim.sim.config import SimConfig
+    from educhatsim.sim import transcript_for_stats
+    from educhatsim.sim.config import SimConfig
     tg = load_targets()
     cap = SimConfig().max_run_hard_cap
     assert cap <= tg["pooled"]["run_len_max"]  # hard cap within the pilot max run
@@ -463,8 +463,8 @@ def test_v2_fix3_monologue_cap(template_sims):
 
 
 def test_v2_fix3_hazard_decays_with_run():
-    from collabsim.sim.scheduler import Scheduler
-    from collabsim.sim.config import SimConfig
+    from educhatsim.sim.scheduler import Scheduler
+    from educhatsim.sim.config import SimConfig
     cfg = SimConfig()
     sim = Simulation("sci-enzyme-01", 3)
     sim.run(max_events=60)
@@ -478,7 +478,7 @@ def test_v2_fix3_hazard_decays_with_run():
 def test_v2_fix5_session_ends_after_closing(template_sims):
     """A completed task ends with the closing synthesis (within the capped wrap-up window); an
     incomplete one wraps up near the time / turn cap (closing_forced) instead of fading out."""
-    from collabsim.sim.config import SimConfig
+    from educhatsim.sim.config import SimConfig
     cfg = SimConfig()
     reasons = {}
     for sim in template_sims:
@@ -499,7 +499,7 @@ def test_v2_fix5_session_ends_after_closing(template_sims):
 
 
 def test_v2_fix5_no_closing_without_end_on_complete():
-    from collabsim.sim.config import SimConfig
+    from educhatsim.sim.config import SimConfig
     sim = Simulation("sci-enzyme-01", 3, SimConfig(end_on_complete=False, closing_headroom_min=0,
                                                    closing_headroom_turns=0))
     sim.run()
@@ -510,9 +510,9 @@ PT_RE = re.compile(r"k{3,}", re.I)
 
 
 def test_v2_fix4_no_portuguese_markers_in_banks_and_prompts():
-    from collabsim.llm.prompts import fewshots, realizer_prefix
-    from collabsim.sim.offtask import TOPICS
-    from collabsim.sim.realizer import FILLER, PT_MARKERS_RE
+    from educhatsim.llm.prompts import fewshots, realizer_prefix
+    from educhatsim.sim.offtask import TOPICS
+    from educhatsim.sim.realizer import FILLER, PT_MARKERS_RE
     lines = [l for v in FILLER.values() for l in v] + [l for _, ls in TOPICS.values() for l in ls]
     lines += [f["en"] for f in fewshots()]
     for l in lines:
@@ -524,7 +524,7 @@ def test_v2_fix4_no_portuguese_markers_in_banks_and_prompts():
 
 
 def test_v2_fix4_no_portuguese_in_generated_lines(template_sims):
-    from collabsim.sim.realizer import PT_MARKERS_RE
+    from educhatsim.sim.realizer import PT_MARKERS_RE
     for sim in template_sims:
         for m in sim.state.messages:
             if m.kind == "student":
@@ -532,7 +532,7 @@ def test_v2_fix4_no_portuguese_in_generated_lines(template_sims):
 
 
 def test_v2_fix4_model_output_laughter_rewritten():
-    from collabsim.sim.realizer import PT_MARKERS_RE
+    from educhatsim.sim.realizer import PT_MARKERS_RE
     h = default_handlers()
     h["realize"] = lambda req: "kkkkk enzymes are not used up rs"
     client = LLMClient(MockLLM(h))

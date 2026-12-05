@@ -5,7 +5,7 @@ off-task topics, names, interface / procedural intents, question detection for t
 attribution phrases ("like i said" / "como eu disse"), realizer prompt text and few-shots.
 Code decides content in a language-neutral way (ids, plans); a pack only words or parses it.
 
-    from collabsim import lang
+    from educhatsim import lang
     L = lang.of(task)          # the pack of task.language
     L.FILLER["greeting"]
 
@@ -21,7 +21,7 @@ SUPPORTED: tuple[str, ...] = ("pt-BR", "en")
 SERVICE_DEFAULT = "pt-BR"
 _ALIASES = {"pt": "pt-BR", "pt-br": "pt-BR", "pt_br": "pt-BR", "ptbr": "pt-BR", "pt-pt": "pt-BR",
             "en": "en", "en-us": "en", "en-gb": "en", "en_us": "en", "english": "en", "portugues": "pt-BR"}
-_MODULES = {"en": "collabsim.lang.en", "pt-BR": "collabsim.lang.pt_br"}
+_MODULES = {"en": "educhatsim.lang.en", "pt-BR": "educhatsim.lang.pt_br"}
 _CACHE: dict = {}
 
 

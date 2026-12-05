@@ -3,18 +3,18 @@ import re
 
 import pytest
 
-from collabsim import lang
-from collabsim.lang import pt_br as PT
-from collabsim.llm.client import approx_tokens
-from collabsim.llm.prompts import judge_prefix, realizer_prefix, realizer_request
-from collabsim.models import RNG, ContentPlan, Message, load_task
-from collabsim.models.session import SessionState
-from collabsim.sim import promptleak
-from collabsim.sim.config import SimConfig
-from collabsim.sim.content import fix_self_attribution, is_interrogative, leak_triggers, presupposes
-from collabsim.sim.factory import build_session
-from collabsim.sim.group import generate_group
-from collabsim.sim.realizer import FILLER, PT_MARKERS_RE
+from educhatsim import lang
+from educhatsim.lang import pt_br as PT
+from educhatsim.llm.client import approx_tokens
+from educhatsim.llm.prompts import judge_prefix, realizer_prefix, realizer_request
+from educhatsim.models import RNG, ContentPlan, Message, load_task
+from educhatsim.models.session import SessionState
+from educhatsim.sim import promptleak
+from educhatsim.sim.config import SimConfig
+from educhatsim.sim.content import fix_self_attribution, is_interrogative, leak_triggers, presupposes
+from educhatsim.sim.factory import build_session
+from educhatsim.sim.group import generate_group
+from educhatsim.sim.realizer import FILLER, PT_MARKERS_RE
 
 # English template / chat leftovers that must never appear in a pt-BR line
 EN_LEFTOVER = re.compile(r"\b(lol|lmao|haha\w*|idk|yeah|yep|guys|anyone|mine says|my card|my sheet|i think|like i said|"
@@ -27,7 +27,7 @@ def test_normalize_and_packs():
     with pytest.raises(lang.UnsupportedLanguage):
         lang.normalize("fr")
     assert set(PT.FILLER) == set(FILLER)
-    from collabsim.sim import intents, offtask
+    from educhatsim.sim import intents, offtask
     assert set(PT.INTERFACE) == set(intents.INTERFACE) and set(PT.PROCEDURAL) == set(intents.PROCEDURAL)
     assert set(PT.TOPICS) == set(offtask.TOPICS) and all(len(v[1]) >= 5 for v in PT.TOPICS.values())
     assert len(PT.NAMES) >= 10 and len(set(PT.NAMES)) == len(PT.NAMES)

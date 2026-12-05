@@ -8,15 +8,15 @@ failed underneath it (``httpx.ConnectError`` -> ``ssl.SSLCertVerificationError``
 from __future__ import annotations
 
 
-class CollabSimError(RuntimeError):
+class EduChatSimError(RuntimeError):
     """Base class of the errors this package raises in the CALLER's thread."""
 
 
-class BackendUnavailable(CollabSimError):
+class BackendUnavailable(EduChatSimError):
     """The LLM backend cannot be created (e.g. no API key for backend='llm')."""
 
 
-class CapacityError(CollabSimError):
+class CapacityError(EduChatSimError):
     """Too many concurrent sessions (Simulator(max_sessions=...))."""
 
 
