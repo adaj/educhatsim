@@ -312,6 +312,11 @@ class ContentPlanner:
                 return self._other_claim(st, s, plan, rng)
         if plan.claim == "fact" and plan.reference and plan.fact_ids:
             f = plan.fact_ids[0]
+            if f not in s.shared_facts and any(
+                    m.speaker == s.id and m.plan is not None and (m.plan.reference or m.plan.revoice)
+                    and f in m.plan.fact_ids for m in st.messages):
+                # 0.7.0: a student backs up a classmate's point once ("vdd, ..." after "isso, o que x disse, ...")
+                return self._carry(plan, self._alternative(st, s, plan.kc, rng))
             if f in s.shared_facts:
                 plan.ref_by = s.id
                 # "como eu disse" only when restating after someone disputed it (0.5.1); otherwise
@@ -908,6 +913,11 @@ class ContentPlanner:
         push back ONCE with a reason (plan.pushback), or go quiet on it. Never a third time."""
         if plan.claim != "misconception" or not plan.misconception_id or plan.rationale:
             return plan          # (a reason given when asked "pq?" is the answer to that question, 0.5.2)
+        own = next((m for m in reversed(st.messages) if m.speaker == s.id), None)
+        if own is not None and own.plan is not None and own.plan.step_move and not plan.pushback:
+            # 0.7.0: right after "essa ja foi, proxima" the same student does not reopen the step with a belief
+            alt = self._alternative(st, s, kc, rng, exclude=("off_task",))
+            return self._resolve_intent(st, s, kc, self._carry(plan, alt), rng, final=True)
         prior = self.voicings(st, s.id, plan.misconception_id)
         if not prior:
             return plan
@@ -951,6 +961,11 @@ class ContentPlanner:
                 return "idk_share"
             if sum(m.speaker == s.id for m in idk) >= cfg.idk_per_student_max:
                 return "idk_per_student"
+        if plan.act == "backchannel" and cfg.dyad_backchannel_share_cap and len(st.students) <= 2:
+            # (0.7.0) a dyad answers each other's every line with "sim" / "aham" far more often than the pilot
+            bc = sum(1 for m in stu if m.plan is not None and m.plan.act == "backchannel")
+            if bc + 1 > max(3, math.floor(cfg.dyad_backchannel_share_cap * n)):
+                return "backchannel_share"
         if sum(1 for m in stu[-5:] if m.plan is not None and is_content_free(m.plan)) >= 3:
             return "content_free_window"       # at most 3 content-free lines in any 6 (0.5.2)
         cf = [m for m in stu if m.plan is not None and is_content_free(m.plan) and m.plan.act != "off_task"]
@@ -1092,8 +1107,10 @@ class ContentPlanner:
             # every idea is on the table but the group has not converged on it yet: back up a
             # point someone else made ("yeah like ana said, ...")
             gold = set(task.gold_for(step.id).kcs)
+            backed = {f for m in st.messages if m.speaker == s.id and m.plan is not None
+                      and (m.plan.reference or m.plan.revoice) for f in m.plan.fact_ids}
             said = [f for f in s.known_facts if task.fact(f).kc in gold and f not in s.shared_facts
-                    and not self.fact_fresh(st, s, f)]
+                    and not self.fact_fresh(st, s, f) and f not in backed]   # 0.7.0: one back-up per fact
             if said and s.active_misconception(task.fact(said[0]).kc) is None:
                 f = rng.choice(said)
                 return ContentPlan(act="explain", kc=task.fact(f).kc, claim="fact", fact_ids=[f], is_correct=True,

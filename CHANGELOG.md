@@ -22,6 +22,28 @@ collection.
   after their own message unless it answers someone else's turn; the turn is skipped instead (the
   0.5.0 rule had rare planner paths left). The closing headroom before a turn cap is at least 3 turns
   (propose, adjust, confirm).
+- **Dyads** (the validation study's unit; the pilot pools groups of 2–4). Before, a dyad had between-speaker
+  gaps about 2x the pilot's (median 40 s, p90 160 s, 112 silences over 240 s in 60 dyads) and half its
+  sessions hit the time cap. Below `size_ref` = 3 students the gap is now scaled by
+  `(n / size_ref) ** size_gap_exponent` (2.7) and the group-silence cap by `(n / size_ref) **
+  size_silence_exponent` (2.5; 330 s -> ~120 s for a dyad); 3+ students are unchanged. A dyad's
+  backchannel share is capped at `dyad_backchannel_share_cap` = .07 (it answered every line with "sim" /
+  "aham"). New dyad tests in `tests/test_structure.py`: gap median / p90 / p95 and messages per session
+  inside the band, one-word share and words median in the widened band, filler shares, sessions of
+  25–37 min with at most a quarter ending by the time cap, no silence beyond the dyad cap. Reported only
+  for dyads, because a band pooled over 2–4 students does not compare: messages per student (a dyad covers
+  the same content with two people: ~25 each), Gini (its maximum is .5 with two students), top-speaker
+  and lurker share, P(same speaker).
+- **More coherence guards** (`tests/test_defects_070.py`): (a) no "x já falou isso, concordo" in reply to
+  a question; (b) never crediting a classmate with a point the speaker made first; (c) a classmate's fact
+  is backed up once per student; (d) "pera achei aqui" / "olha oq diz aqui" (`MATERIAL_OPENERS`) only right
+  before a fact from the speaker's own material; (e) no misconception right after one's own "essa ja foi,
+  proxima"; (f) no "pq?" right after one's own line and no "e ai?" less than `own_follow_up_min_s` (60 s)
+  after one's own question. A skipped turn never eats the clock: the floor is re-drawn from the previous
+  moment, so in a dyad it passes to the partner. Also: a disagreement states a fact plainly (no "nada a
+  ver, é como rafa falou ..."); a thought is not split when its short head would echo a classmate's line;
+  the final filler gate counts content-free plans (off-task replies included) as well as wordings, and
+  allows at most 3 content-free lines in any 6.
 - **Known gap**: P(same speaker) in the 4 calibration groups has a band .398–.406, narrower than the
   simulator's own seed-to-seed noise; reaching it would need longer same-speaker content runs, which the
   coherence rules forbid. The simulator stays at about .34 (the 7-group band was .33–.40), and the test

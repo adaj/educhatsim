@@ -156,6 +156,8 @@ class Scheduler:
         would come later, someone who is already in the chat speaks at the cap (a forced turn: it says
         something, preferably with content). Prefers the planned speaker unless they spoke last."""
         cap = self.cfg.max_silence_s
+        if cap:
+            cap *= self.cfg.size_factor(len(st.roster), self.cfg.size_silence_exponent)
         if not cap or not st.messages or st.closing == "done":
             return ev
         limit = st.last_message_t + cap
@@ -268,6 +270,7 @@ class Scheduler:
             total = sum(lam.values())
             gap = rng.lognormal(math.log(cfg.gap_median_s), cfg.gap_sigma)
             gap *= (cfg.lambda_ref / total) ** cfg.gap_rate_exponent
+            gap *= cfg.size_factor(len(ids), cfg.size_gap_exponent)
         if st.closing in ("propose", "confirm"):
             # the group is wrapping up; the proposal / confirmation follows promptly
             gap = min(gap, 90.0, rng.lognormal(math.log(12.0), 0.6))

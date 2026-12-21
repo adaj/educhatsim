@@ -98,6 +98,7 @@ HEDGE_FOLLOWUPS = ["i think", "at least thats what i got", "if i got it right", 
                    "i think so at least", "or something like that", "more or less", "if im not wrong",
                    "at least mine says so"]
 OPENERS_LONG = ["wait i found it", "ok look at this", "guys look", "ok so like", "hold on guys"]
+MATERIAL_OPENERS = ["wait i found it", "ok look at this"]   # 0.7.0: only before a fact from one's own material
 DRAFT_PROPOSE_LEADS = ["ok so i put: i think ", "can i write this? i think ", "lets write: i think ", "i wrote: i think "]
 DRAFT_JOIN = " and "
 DRAFT_AGREE = ["yeah put that", "ok write it like that", "sounds good, put it", "yep thats fine"]
@@ -322,6 +323,13 @@ class TemplateRealizer:
             from . import realism
             if realism.is_dyad(st):       # no "galera" / "gente olha isso" when there are only two of them
                 bank = [b for b in bank if not realism.plural_address(b, task)] or bank
+            pend = (st.pending_contribution or {}).get("plan") if st is not None else None
+            if pend is None or pend.get("claim") != "fact" or not set(pend.get("fact_ids") or []) & set(speaker.known_facts):
+                # 0.7.0: "pera achei aqui" / "olha oq diz aqui" only before a fact from one's own material
+                mat = set(_L(task, "MATERIAL_OPENERS", MATERIAL_OPENERS))
+                bank = [b for b in bank if b not in mat]
+                if not bank or _all_used(bank, st):
+                    bank = _L(task, "OPENERS", OPENERS)   # the short leads are used up: a one-word opener
             return rng.choice(fresh_forms(bank, st, cap=1))
         r = self._realism_content(plan, speaker, task, rng, names, st)
         if r is not None:
@@ -437,7 +445,8 @@ class TemplateRealizer:
                 # "like i said" only when restating after a dispute (0.5.1); else a plain "yeah, ..."
                 body = (reference_line(task, plan.fact_ids[0], rng, own=own and plan.restate,
                                        peer=None if own else peer)
-                        if plan.reference else fact_line(task, plan.fact_ids[0], rng))
+                        if plan.reference and a != "disagree" else fact_line(task, plan.fact_ids[0], rng))
+                # (0.7.0: a disagreement states the fact plainly -- no "nada a ver, é como rafa falou ...")
                 if plan.family == "counterexample" and plan.addresses_misconception:
                     cx = task.misconception(plan.addresses_misconception).counterexample
                     body = rng.choice(cx) if cx else body
@@ -559,6 +568,14 @@ def join_lead(lead: str, body: str) -> str:
 def fold_text(text: str) -> str:
     from ..models.task import fold
     return " ".join(fold(text).split())
+
+
+def _all_used(options: list[str], st) -> bool:
+    """Every one of these wordings was already typed this session."""
+    if st is None or not getattr(st, "messages", None):
+        return False
+    used = {fold_text(m.text) for m in st.messages}
+    return all(fold_text(o) in used for o in options)
 
 
 def fresh_forms(options: list[str], st=None, cap: int = 2) -> list[str]:

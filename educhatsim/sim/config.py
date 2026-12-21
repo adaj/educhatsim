@@ -53,6 +53,14 @@ class SimConfig(BaseModel):
     burst_decay: float = 0.7
     burst_scale: float = 4.0      # re-centres P(same speaker) inside its pilot band (0.5.0: 1.35 -> 3.0; 0.5.1: 4.0)
     max_run_hard_cap: int = 4     # 0.5.0: 3 -> 4 (pilot max run 7, p95 3)
+    # 0.7.0 group-size awareness (dyads): the pilot pools groups of 2-4 and the validation study uses
+    # dyads. Below size_ref students the between-speaker gap is scaled by (n / size_ref) ** size_gap_exponent
+    # and the group-silence cap by (n / size_ref) ** size_silence_exponent (n >= size_ref: unchanged).
+    # Without it a dyad had gaps ~2x the pilot's (one candidate for the floor, half the group hazard) and
+    # half its sessions hit the time cap.
+    size_ref: float = 3.0
+    size_gap_exponent: float = 2.7
+    size_silence_exponent: float = 2.5
     burst_after_question: float = 1.0     # x P(keep the floor) right after one's own question (never a filler)
     burst_after_external: float = 0.3     # x P(keep the floor) right after an external participant's message
     gap_rate_exponent: float = 0.5        # gap scaled by (Lambda_ref / Lambda) ** exponent
@@ -119,6 +127,8 @@ class SimConfig(BaseModel):
     # more than 2 content-free messages in a row)
     idk_share_cap: float = 0.05         # session share of idk / refusal turns
     idk_per_student_max: int = 2        # idk / refusal turns per student per session
+    own_follow_up_min_s: float = 60.0   # 0.7.0: "e ai?" / "alguem?" after one's own question only after this
+    dyad_backchannel_share_cap: float = 0.07  # 0.7.0: session share of backchannel turns in a dyad (pilot band max .066)
     content_free_share_cap: float = 0.16  # session share of idk / refusal / backchannel / agree / hedge turns
     max_content_free_run: int = 2       # consecutive content-free turns, group-wide
     filler_form_max: int = 2            # uses of one filler wording per session
@@ -235,6 +245,10 @@ class SimConfig(BaseModel):
             for k, v in table[name].items():
                 data.setdefault(k, v)
         return data
+
+    def size_factor(self, n: int, exponent: float) -> float:
+        """(n / size_ref) ** exponent below size_ref students, else 1.0."""
+        return (max(1, n) / self.size_ref) ** exponent if exponent and n < self.size_ref else 1.0
 
     def step_dwell_s(self, n_steps: int) -> float:
         """Minimum time a step stays open (sim seconds)."""

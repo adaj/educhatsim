@@ -185,10 +185,18 @@ class Simulation:
                     and (plan.act in ("idk", "refusal", "backchannel", "agree") or plan.claim == "hedge")):
                 plan = None          # (0.7.0) never a filler right after one's own message (0.5.0 rule; rare
                 #                      planner paths still produced one): quiet instead
+            if (not forced and plan is not None and prev is not None and prev.speaker == sid
+                    and not (plan.closing or plan.replies_to_external or plan.nudge or plan.draft)
+                    and (plan.act == "press"
+                         or (plan.follow_up and st.t - prev.t < self.cfg.own_follow_up_min_s))):
+                plan = None          # (0.7.0) no "pq?" at one's own line, no "e ai?" seconds after one's own
+                #                      question. A skipped turn does not eat the clock: the floor is re-drawn
+                #                      from the previous moment, so in a dyad it passes to the partner
         if plan is not None and not (plan.closing or plan.opener or plan.replies_to_external or plan.nudge
                                      or plan.draft) and \
-                realism.content_free_text(text, self.task) and \
-                self.planner.content_free_run(st) >= self.cfg.max_content_free_run:
+                (realism.content_free_text(text, self.task) or self.planner.is_content_free_plan(plan)) and \
+                (self.planner.content_free_run(st) >= self.cfg.max_content_free_run
+                 or self._content_free_window(st) >= 3):     # 0.7.0: off-task replies too, at most 3 in any 6
             plan = None             # the wording came out as one more filler after a run of them: quiet
             st.slippage_log.append({"type": "filler_gate", "msg": len(st.messages), "speaker": sid,
                                     "reason": "content_free_run_text", "draft": text, "new_act": None})
@@ -430,6 +438,17 @@ class Simulation:
             return None
         if prev.plan is not None and (prev.plan.ref_by == s.id or prev.plan.act == "question"):
             return None       # 0.5.3: they were quoting this student (no circular credit) / only asking
+        last = next((m for m in reversed(self.state.messages) if self.state.is_student(m.speaker)), None)
+        if prev.text.rstrip().endswith("?") or (prev.plan is not None and prev.plan.tag) or (
+                last is not None and last.speaker != s.id and last.text.rstrip().endswith("?")):
+            return None       # 0.7.0: a line asked as a question is not agreed with ("x já falou isso, concordo")
+        from .content import message_facts, own_statements
+        facts = message_facts(self.task, prev)
+        if any(m.speaker == s.id and m.id < prev.id and (
+                facts & message_facts(self.task, m)
+                or (prev.plan is not None and m.plan is not None and own_statements(self.task, self.state, s.id, prev.plan)))
+               for m in self.state.messages):
+            return None       # 0.7.0: the speaker said it first -- never credit a peer with one's own point
         if any(m.speaker == s.id and m.plan is not None and m.plan.revoice for m in self.state.messages):
             return None       # one credit line per student and session
         if plan.claim == "misconception":
@@ -600,6 +619,15 @@ class Simulation:
         tp = ContentPlan(act="explain", split_tail=f"*{orig.lower()}", typo_fix=True, continuation=True, target_len=1)
         st.pending_contribution = {"speaker": sid, "plan": tp.model_dump(), "after": True}
 
+    def _content_free_window(self, st) -> int:
+        """Content-free lines (by plan or by text; openers excepted) among the last 5 student messages."""
+        n = 0
+        for m in st.student_msgs()[-5:]:
+            if m.plan is not None and not m.plan.opener and (
+                    self.planner.is_content_free_plan(m.plan) or realism.content_free_text(m.text, self.task)):
+                n += 1
+        return n
+
     def _maybe_split(self, plan, sid: str, text: str) -> str:
         """0.5.2 split thoughts: a content line is sometimes typed as two messages by the same student
         ("a amilase quebra o amido" / "entao fica doce"), cut at a comma or a connector. The first half
@@ -621,6 +649,8 @@ class Simulation:
         head, tail = realism.split_point(text, self.task)
         if not tail or realism.bad_split(head, tail, self.task):
             return text
+        if realism.near_dup(head, st, self.names) is not None:
+            return text           # 0.7.0: a short head ("rafa nada a ver") would echo a classmate's line
         tp = ContentPlan(act="explain", split_tail=tail, continuation=True,
                          target_len=len(tail.split()))
         st.pending_contribution = {"speaker": sid, "plan": tp.model_dump(), "after": True}

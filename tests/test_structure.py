@@ -152,3 +152,61 @@ def test_session_length_and_silence_tail(sim_stats):
     assert 25.0 <= sim_stats["session_minutes_median"] <= 40.0
     assert band["gap_p95_s"]["min"] <= sim_stats["gap_p95_s"] <= band["gap_p95_s"]["max"]
     assert sim_stats["gap_max_s"] <= SimConfig().max_silence_s + 1e-6
+
+
+# ---------------------------------------------------------------- 0.7.0: dyads
+# The validation study (CCA-Bench) runs dyads; the pilot band pools groups of 2-4. Held to the strict
+# band: the gap distribution (median, p90, p95), filler shares and session length. Size-dependent, so
+# REPORTED ONLY for dyads (not comparable with a band pooled over 2-4 students):
+#   - messages per student and per student per 10 min: a dyad covers the same task content with two
+#     people, so each writes ~2x a member of a 4-group (the session total is what the band constrains);
+#   - Gini, top-speaker share and lurker share: with two students the Gini's maximum is .5 (it is .75 with
+#     four), top share is >= .5 by construction, and one lurker is half the group;
+#   - P(same speaker): a dyad has one candidate for the floor.
+# one_word_share is held to the TOL-widened band (dyads write more short replies to each other).
+DYAD_N = 60
+DYAD_STRICT = ("gap_median_s", "gap_p90_s", "gap_p95_s", "msgs_per_session_median")
+DYAD_WIDENED = ("one_word_share", "words_median")
+
+
+@pytest.fixture(scope="module")
+def dyad_runs():
+    out = []
+    for seed in range(DYAD_N):
+        task = load_task(TASKS[seed % 2], language="pt-BR")
+        sim = Simulation(task, seed, n_students=2)
+        sim.run()
+        out.append(sim)
+    return out
+
+
+@pytest.fixture(scope="module")
+def dyad_stats(dyad_runs):
+    return aggregate([transcript_for_stats(s.state) for s in dyad_runs], [s.state.roster for s in dyad_runs])
+
+
+def test_dyad_stats_inside_band(dyad_stats):
+    tg = load_targets()["band"]
+    out = [k for k in DYAD_STRICT if not tg[k]["min"] <= dyad_stats[k] <= tg[k]["max"]]
+    for k in DYAD_WIDENED:
+        lo, hi = tg[k]["min"], tg[k]["max"]
+        tol = TOL[k] * max(abs(lo), abs(hi), 0.1)
+        if not lo - tol <= dyad_stats[k] <= hi + tol:
+            out.append(k)
+    print("\ndyads (n=2, %d sessions): " % DYAD_N + ", ".join(
+        f"{k} {dyad_stats[k]:.3f} [{tg[k]['min']:.3f}, {tg[k]['max']:.3f}]" for k in DYAD_STRICT + DYAD_WIDENED))
+    assert not out, {k: dyad_stats[k] for k in out}
+
+
+def test_dyad_fillers_and_session_end(dyad_runs, dyad_stats):
+    """Dyads: pilot-like filler shares, sessions of 25-37 min that mostly end by solving the task (0.6.0:
+    half hit the time cap), and no silence beyond the dyad's (shorter) cap."""
+    from educhatsim.sim.config import SimConfig
+    tg = load_targets()["band"]
+    assert dyad_stats["idk_share"] <= tg["idk_share"]["max"] + 0.02
+    assert dyad_stats["backchannel_share"] <= tg["backchannel_share"]["max"] + 0.03
+    assert 25.0 <= dyad_stats["session_minutes_median"] <= 37.0
+    capped = sum(s.state.ended_reason != "complete" for s in dyad_runs)
+    assert capped <= 0.25 * len(dyad_runs), capped
+    cfg = SimConfig()
+    assert dyad_stats["gap_max_s"] <= cfg.max_silence_s * cfg.size_factor(2, cfg.size_silence_exponent) + 1e-6

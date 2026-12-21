@@ -523,6 +523,7 @@ CONCEDE_LINES = ["ah entendi, faz sentido", "hmm ok, acho que vc ta certo", "ah 
 TAG_LINES = ["ne isso?", "vcs concordam?", "faz sentido isso?", "acho q é isso", "foi oq eu entendi",
              "ta certo isso?", "oq vcs acham?"]
 OPENERS_LONG = ["pera achei aqui", "olha oq diz aqui", "gente olha isso", "tipo assim", "entao olha", "pera ai gente"]
+MATERIAL_OPENERS = ["pera achei aqui", "olha oq diz aqui", "gente olha isso"]
 DRAFT_PROPOSE_LEADS = ["vou colocar: eu acho que ", "posso escrever assim? eu acho que ", "bora escrever essa: eu acho que ",
                        "coloquei: eu acho que "]
 DRAFT_JOIN = " e "
