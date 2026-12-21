@@ -177,6 +177,14 @@ class Simulation:
             plan, text = self._realism_final(plan, sid, text)
             if forced and plan is not None and self.planner.is_content_free_plan(plan) and not plan.opener:
                 plan = None          # a forced turn is never a filler (the nudge below, 0.5.3)
+            prev = st.messages[-1] if st.messages else None
+            if (not forced and plan is not None and prev is not None and prev.speaker == sid
+                    and prev.plan is not None and prev.plan.act != "greeting" and not plan.opener
+                    and not (plan.closing or plan.replies_to_external or plan.nudge or plan.draft)
+                    and (plan.anchor_turn is None or plan.anchor_turn == prev.id)   # (an answer to someone else's turn stays)
+                    and (plan.act in ("idk", "refusal", "backchannel", "agree") or plan.claim == "hedge")):
+                plan = None          # (0.7.0) never a filler right after one's own message (0.5.0 rule; rare
+                #                      planner paths still produced one): quiet instead
         if plan is not None and not (plan.closing or plan.opener or plan.replies_to_external or plan.nudge
                                      or plan.draft) and \
                 realism.content_free_text(text, self.task) and \

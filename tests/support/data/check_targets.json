@@ -1,0 +1,40 @@
+{
+  "source": "aggregate descriptive check targets from a private pilot corpus (not distributed)",
+  "groups": [
+    "g2",
+    "g3",
+    "g5"
+  ],
+  "pooled": {
+    "n_sessions": 3,
+    "msgs_per_session_median": 75,
+    "msgs_per_session_mean": 64.33333333333333,
+    "msgs_per_student_median": 15.5,
+    "msgs_per_student_per_10min_median": 3.8214422530077172,
+    "msgs_per_student_max": 37,
+    "gini_median": 0.23780487804878048,
+    "words_median": 4,
+    "words_p90": 10.0,
+    "one_word_share": 0.23834196891191708,
+    "gap_median_s": 13.0,
+    "gap_p25_s": 4.0,
+    "gap_p75_s": 42.5,
+    "gap_p90_s": 97.1,
+    "gap_p95_s": 150.54999999999998,
+    "gap_p99_s": 212.08999999999972,
+    "gap_max_s": 511.0,
+    "session_minutes_median": 37.766666666666666,
+    "p_same_speaker": 0.3157894736842105,
+    "lurker_share": 0.3,
+    "idk_share": 0.02072538860103627,
+    "backchannel_share": 0.08808290155440414,
+    "max_content_free_run_max": 2,
+    "answered_question_rate": 0.7307692307692307,
+    "answered_question_n": 26,
+    "run_len_p95": 3.0,
+    "run_len_max": 5,
+    "max_run_median": 4,
+    "top_speaker_share_median": 0.44155844155844154
+  },
+  "note": "held-out descriptive check only (3 groups, no inference); never used to tune the simulator."
+}

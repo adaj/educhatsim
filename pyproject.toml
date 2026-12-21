@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "educhatsim"
-version = "0.6.0"
+version = "0.7.0"
 description = "EduChatSim: a state-based small-group student chat simulator (Python package; Claude Haiku words the turns)"
 readme = "README.md"
 license = "MIT"

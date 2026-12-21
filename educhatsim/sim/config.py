@@ -45,9 +45,9 @@ class SimConfig(BaseModel):
     # when every task step is solved the group runs its closing synthesis and the chat ends
     end_on_complete: bool = True
     # gap model: lognormal; bursts (same speaker) use a shorter distribution
-    gap_median_s: float = 50.0         # 0.5.0: 22 -> 32; 0.5.1: 50 with silence_boost 2.2 (calibration_051)
-    gap_sigma: float = 1.3
-    burst_gap_median_s: float = 12.0   # 0.5.0: 8 -> 10; 0.5.1: 14; 0.5.3: 12
+    gap_median_s: float = 65.0         # 0.5.0: 22 -> 32; 0.5.1: 50 with silence_boost 2.2 (calibration_051); 0.7.0: 50 -> 65 (recalib 4 groups)
+    gap_sigma: float = 0.95            # 0.7.0: 1.3 -> 0.95 (recalib 4 groups)
+    burst_gap_median_s: float = 10.0   # 0.5.0: 8 -> 10; 0.5.1: 14; 0.5.3: 12; 0.7.0: 12 -> 10 (recalib 4 groups)
     burst_gap_sigma: float = 0.95
     # monologue cap: P(keep the floor) x burst_decay ** (run - 1); hard cap on the same-speaker run
     burst_decay: float = 0.7
@@ -59,7 +59,7 @@ class SimConfig(BaseModel):
     lambda_ref: float = 3.0
     silence_boost_after_s: float = 60.0   # hazard x1.5 after >60 s silence
     silence_boost: float = 2.2          # 0.5.1: 1.5 -> 2.2 (long silences are rarer than mid-length ones)
-    addressed_boost: float = 3.0
+    addressed_boost: float = 4.0       # 0.7.0: 3.0 -> 4.0 (recalib 4 groups: longer gaps left presses unanswered in big groups)
     addressed_decay_s: float = 30.0
     interface_factor: float = 0.5
     interface_block_s: tuple[float, float] = (30.0, 90.0)
@@ -83,7 +83,7 @@ class SimConfig(BaseModel):
     # length model: lognormal(ln 4, .75) * verbosity; one-word atoms; hard cap
     len_mu: float = math.log(4.0)
     len_sigma: float = 0.75
-    p_one_word: float = 0.2
+    p_one_word: float = 0.14           # 0.7.0: 0.2 -> 0.14 (recalib 4 groups)
     max_words: int = 30
     # task progress (rule 6): correct claims per gold KC needed since step start
     min_correct_claims_per_kc: int = 3
@@ -102,7 +102,7 @@ class SimConfig(BaseModel):
     p_answer_holder: float = 0.8
     p_answer_named: float = 0.9
     # cap on the initial lurk (pilot prior: 20% lurk U(5, 30) min). None = unchanged.
-    lurk_cap_minutes: float | None = 10.0
+    lurk_cap_minutes: float | None = 5.0   # 0.7.0: 10 -> 5 (recalib 4 groups)
     # a student who has not spoken yet gets hazard x (1 + this * minutes since their lurk ended), so in
     # large groups (the pilot covers 2-4) nobody stays silent all session. None = off.
     unspoken_boost_per_min: float | None = 1.0
@@ -142,7 +142,7 @@ class SimConfig(BaseModel):
     # a contribution (a fact, a claim, a belief) is sometimes typed as two messages: a one-word opener
     # ("pera", "gente", "olha") and then the content, by the same student (pilot chats fragment this way)
     p_opener: float = 0.8        # 0.5.1: .6 -> .8; some openers are short leads ("pera achei aqui")
-    p_opener_one_word: float = 0.8
+    p_opener_one_word: float = 0.6     # 0.7.0: 0.8 -> 0.6 (recalib 4 groups)
     # 0.5.3: lead-word-only messages are rare: about one per opener_every student messages, at most
     # opener_per_student_max per student; each wording once per session, and the content line never repeats
     # the lead ("olha" | "olha, pelo que eu li..." -> "pelo que eu li...")
@@ -159,7 +159,8 @@ class SimConfig(BaseModel):
     # group silence: never more than max_silence_s between two messages while the chat is running
     # (pilot gap p95 131 s, p99 285 s; 0.5.0 produced 8-minute dead silences). When the cap is hit
     # someone speaks, preferably with content. None = off.
-    max_silence_s: float | None = 150.0
+    max_silence_s: float | None = 330.0   # 0.7.0: 150 -> 330 (recalib 4 groups: the 4-group per-student rate
+    # 3.4-4.0 msgs / 10 min needs the long-silence tail; gap p99 now inside the band)
     # who talks most: hazard uses talkativeness ** talk_exponent (the pilot groups were dominated by
     # one or two students: top-speaker share ~.54, Gini ~.24)
     talk_exponent: float = 3.0

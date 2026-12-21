@@ -7,8 +7,8 @@ the corpus skip.
 Usage:
     EDUCHATSIM_PILOT_TSV=/path/to/corpus.tsv python -m tests.support.pilot_stats [--out PATH] [--leave-out g1,g2]
 
-Writes the pooled stats and leave-2-groups-out ranges (min/max over all C(n,2)
-subsets) to data/pilot_targets.json. These are *calibration* targets (structural only), never
+Writes the pooled stats and the tolerance band (min/max over all leave-k-groups-out subsets; k = 2
+with 6+ groups, k = 1 with 5 or fewer) to data/pilot_targets.json. These are *calibration* targets (structural only), never
 validation.
 
 Non-student lines: a username that writes in at least half of the groups is not a student (students
@@ -98,33 +98,39 @@ def load_pilot(tsv: Path | None = None, min_msgs: int = 5) -> dict[str, list[dic
     return out
 
 
+def band_k(n_groups: int) -> int:
+    """Groups left out per subset for the tolerance band: 2 with 6+ groups (the 0.5.x targets, 7 groups),
+    1 with 5 or fewer (0.7.0: 4 calibration groups; leaving 2 of 4 out keeps 2 groups per subset and
+    makes the bands far wider than with 7)."""
+    return 2 if n_groups >= 6 else 1
+
+
+def _subset_stats(sessions: list) -> dict:
+    a = aggregate(sessions)
+    a["answered_question_rate"] = answered_question_rate(sessions)["rate"]
+    a.update(run_stats(sessions))
+    return a
+
+
 def compute_targets(tsv: Path | None = None, leave_out: list[str] | None = None) -> dict:
     groups = load_pilot(tsv)
     keep = {g: s for g, s in groups.items() if g not in set(leave_out or [])}
-    pooled = aggregate(list(keep.values()))
     names = sorted(keep, key=lambda g: int(g[1:]))
-    l2o: dict[str, dict] = {k: {"min": float("inf"), "max": float("-inf")} for k in STAT_KEYS + FILLER_KEYS + TAIL_KEYS}
-    if len(names) > 3:
-        for drop in itertools.combinations(names, 2):
-            sub = aggregate([keep[g] for g in names if g not in drop])
-            for k in STAT_KEYS + FILLER_KEYS + TAIL_KEYS:
-                l2o[k]["min"] = min(l2o[k]["min"], sub[k])
-                l2o[k]["max"] = max(l2o[k]["max"], sub[k])
-        aq = [answered_question_rate([keep[g] for g in names if g not in drop])["rate"]
-              for drop in itertools.combinations(names, 2)]
-        l2o["answered_question_rate"] = {"min": min(aq), "max": max(aq)}
-        for k in RUN_KEYS:
-            vals = [run_stats([keep[g] for g in names if g not in drop])[k]
-                    for drop in itertools.combinations(names, 2)]
-            l2o[k] = {"min": min(vals), "max": max(vals)}
+    pooled = aggregate(list(keep.values()))
     aqr = answered_question_rate(list(keep.values()))
     pooled["answered_question_rate"] = aqr["rate"]
     pooled["answered_question_n"] = aqr["n_questions"]
     pooled.update(run_stats(list(keep.values())))
-    for k in l2o:
-        l2o[k]["width"] = l2o[k]["max"] - l2o[k]["min"]
+    k = band_k(len(names))
+    band: dict[str, dict] = {}
+    if len(names) - k >= 2:
+        subs = [_subset_stats([keep[g] for g in names if g not in drop])
+                for drop in itertools.combinations(names, k)]
+        for key in STAT_KEYS + FILLER_KEYS + TAIL_KEYS + ["answered_question_rate"] + list(RUN_KEYS):
+            vals = [s[key] for s in subs]
+            band[key] = {"min": min(vals), "max": max(vals), "width": max(vals) - min(vals)}
     return {"source": SOURCE_LABEL, "groups": names, "left_out": leave_out or [],
-            "pooled": pooled, "leave_2_out_range": l2o,
+            "pooled": pooled, "band_method": f"leave-{k}-groups-out", "band": band,
             "note": "structural calibration targets only (pt-BR pilot data, aggregates); not validation."}
 
 
@@ -138,8 +144,8 @@ def main(argv: list[str] | None = None) -> None:
     res = compute_targets(a.tsv, lo)
     a.out.write_text(json.dumps(res, indent=2))
     for k in STAT_KEYS + FILLER_KEYS + TAIL_KEYS + ["answered_question_rate"] + RUN_KEYS:
-        r = res["leave_2_out_range"][k]
-        print(f"{k:26s} {res['pooled'][k]:8.3f}   L2O [{r['min']:.3f}, {r['max']:.3f}]")
+        r = res["band"][k]
+        print(f"{k:26s} {res['pooled'][k]:8.3f}   band [{r['min']:.3f}, {r['max']:.3f}]")
 
 
 if __name__ == "__main__":

@@ -15,12 +15,12 @@ Every participant is treated the same way: their messages are interpreted into c
 reach the students only through what they say, exactly like a classmate's turn. The code never
 branches on a participant's name or avatar.
 
-Version 0.5.3. Languages: pt-BR (default, the calibration language) and English. No HTTP server.
+Version 0.7.0. Languages: pt-BR (default, the calibration language) and English. No HTTP server.
 
 ## Install
 
 ```bash
-pip install "git+https://github.com/adaj/educhatsim@v0.5.3"
+pip install "git+https://github.com/adaj/educhatsim@v0.7.0"
 ```
 
 Python ≥ 3.11. Dependencies: `pydantic`, `pyyaml`, `anthropic`. Task and language data ship in the wheel.
@@ -77,7 +77,7 @@ python -m educhatsim batch --env-file .env --seeds 1,2,3,4 --n 2,4,6 --language 
 
 ```python
 Simulator(api_key=None, backend="llm", cache_dir=None, student_model="claude-haiku-5-5",
-          max_sessions=8, max_student_turns=200, *, idle_ttl_s=1800, lurk_cap_minutes=10,
+          max_sessions=8, max_student_turns=200, *, idle_ttl_s=1800, lurk_cap_minutes=5,
           unspoken_boost_per_min=1.0, tick_s=0.1, request_timeout_s=30)
 ```
 
@@ -211,7 +211,9 @@ words the closing okays with the model (+1–3 calls per session).
 - Turn-taking, message lengths, gaps, same-speaker runs, lurking and filler shares are calibrated
   against aggregate statistics of a private pilot corpus of real pt-BR student chats (groups of
   2–4); the test suite checks the engine's structural statistics stay inside the pilot
-  leave-2-groups-out bands (`tests/test_structure.py`).
+  leave-1-group-out bands (`tests/test_structure.py`). Since 0.7.0 the targets come from 4 of the 7
+  pilot groups (drawn with seed 20261221); the other 3 are held out for a descriptive check
+  (`tests/support/data/check_targets.json`) and never used to tune the simulator.
 - pt-BR is the native register: the realizer style guide is pt-BR and its few-shots are invented lines
   written in the students' register (lowercase, few accents, "kkkk", "sla", "tbm"); English output goes
   through an English-only filter.
@@ -237,8 +239,8 @@ words the closing okays with the model (+1–3 calls per session).
   is regenerated once with a "shorter" note, else trimmed back to complete words.
 - A contribution is sometimes typed as two messages ("pera" … "acho que …"), or followed by a short
   afterthought ("ne isso?"), as in the pilot chats.
-- **Silences** (0.5.1): never more than 150 s between two messages while the chat runs (pilot gap p95
-  131 s); at the cap someone in the chat speaks, with content if they have any, else the activity
+- **Silences** (0.5.1; 0.7.0: 330 s): never more than 330 s between two messages while the chat runs
+  (calibration groups: gap p95 108 s, p99 350 s); at the cap someone in the chat speaks, with content if they have any, else the activity
   question or a short nudge.
 - **Pace** (0.5.1): each activity stays open for a minimum time (default pace: ~7.8 min for 3
   activities), so a group does not finish a 3-activity task in 15 minutes; once the content is on the
@@ -292,8 +294,10 @@ words the closing okays with the model (+1–3 calls per session).
 The structural targets are **aggregate realism targets from a private pilot corpus of small-group
 student chats** (pt-BR, groups of 2–4). The pilot study was conducted under informed consent and
 ethics approval. The corpus is **not distributed** and is **not used to train models**; only
-aggregate statistics are released: `tests/support/data/pilot_targets.json` (pooled statistics,
-leave-2-groups-out ranges, anonymous groups g1..g7), which the structural tests use. The few-shot
+aggregate statistics are released: `tests/support/data/pilot_targets.json` (pooled statistics and
+leave-1-group-out bands of the 4 calibration groups g1, g4, g6, g7), which the structural tests use, and
+`tests/support/data/check_targets.json` (pooled statistics of the 3 held-out groups g2, g3, g5, for a
+descriptive out-of-sample check only). The few-shot
 style examples are invented.
 
 With a local copy of the corpus (a TSV with columns `Group`, `Username`, `Timestamp`, `Message`), the

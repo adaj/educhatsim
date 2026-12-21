@@ -15,6 +15,6 @@ from .errors import BackendUnavailable, CapacityError, EduChatSimError
 from .simulator import Session, Simulator
 from .types import ParticipantSpec, SessionConfig, SimEvent, TaskSpec
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 __all__ = ["Simulator", "Session", "SessionConfig", "ParticipantSpec", "SimEvent", "TaskSpec", "EduChatSimError",
            "BackendUnavailable", "CapacityError", "__version__"]

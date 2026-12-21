@@ -61,7 +61,7 @@ class Simulator:
 
     def __init__(self, api_key: str | None = None, backend: Backend = "llm", cache_dir: str | None = None,
                  student_model: str = DEFAULT_MODEL, max_sessions: int = 8, max_student_turns: int = 200,
-                 *, idle_ttl_s: float = 1800.0, lurk_cap_minutes: float = 10.0,
+                 *, idle_ttl_s: float = 1800.0, lurk_cap_minutes: float = 5.0,
                  unspoken_boost_per_min: float = 1.0, tick_s: float = 0.1, request_timeout_s: float = 30.0,
                  clock: Callable[[], float] = time.monotonic, wall_ms: Callable[[], int] | None = None,
                  backend_factory: Callable[[], object] | None = None):

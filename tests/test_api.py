@@ -316,7 +316,7 @@ def test_cli_try_and_check(tmp_path, capsys):
 
 
 def test_slim_package_surface():
-    assert educhatsim.__version__ == "0.6.0"
+    assert educhatsim.__version__ == "0.7.0"
     assert educhatsim.__all__ == ["Simulator", "Session", "SessionConfig", "ParticipantSpec", "SimEvent", "TaskSpec",
                                  "EduChatSimError", "BackendUnavailable", "CapacityError", "__version__"]
     subpackages = {m.name for m in pkgutil.iter_modules(educhatsim.__path__, "educhatsim.") if m.ispkg}

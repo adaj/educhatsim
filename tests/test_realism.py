@@ -458,8 +458,8 @@ def test_v2_fix3_monologue_cap(template_sims):
     print(f"\nrun p95 {rs['run_len_p95']} (pilot {tg['pooled']['run_len_p95']}), max-run median "
           f"{rs['max_run_median']} (pilot {tg['pooled']['max_run_median']}), top-speaker share "
           f"{rs['top_speaker_share_median']:.3f} (pilot {tg['pooled']['top_speaker_share_median']:.3f})")
-    assert rs["run_len_p95"] <= tg["leave_2_out_range"]["run_len_p95"]["max"]
-    assert rs["max_run_median"] <= tg["leave_2_out_range"]["max_run_median"]["max"]
+    assert rs["run_len_p95"] <= tg["band"]["run_len_p95"]["max"]
+    assert rs["max_run_median"] <= tg["band"]["max_run_median"]["max"]
 
 
 def test_v2_fix3_hazard_decays_with_run():

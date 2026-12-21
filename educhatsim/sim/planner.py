@@ -255,7 +255,8 @@ class ContentPlanner:
                 or st.student_turns >= cfg.max_student_turns - self.turn_headroom())
 
     def turn_headroom(self) -> int:
-        return max(2, min(self.cfg.closing_headroom_turns, self.cfg.max_student_turns // 6))
+        # 0.7.0: floor 2 -> 3 (propose + adjust + confirm fit before a small turn cap)
+        return max(3, min(self.cfg.closing_headroom_turns, self.cfg.max_student_turns // 6))
 
     # ------------------------------------------- code-side content enforcement
     def _enforce(self, st: SessionState, s: StudentState, kc: str | None, plan: ContentPlan, rng: RNG,
