@@ -116,7 +116,9 @@ def too_long(plan: ContentPlan, text: str, cap: int = CONTENT_MAX_WORDS) -> bool
 def is_templated(plan: ContentPlan) -> bool:
     # 0.5.1: openers, afterthoughts, one-word okays, nudges and the short write-up turns are template
     # lines (no Haiku call)
-    if plan.opener or plan.tag or plan.brief or plan.nudge or plan.split_tail or plan.draft in ("agree", "typed") \
+    # 0.7.0: "e no seu?" asks (elicit) too: a bank line, never a model-worded question carrying content
+    if plan.opener or plan.tag or plan.elicit or plan.brief or plan.nudge or plan.split_tail \
+            or plan.draft in ("agree", "typed") \
             or plan.concedes or plan.holds_out or plan.step_move or plan.after_hedge or plan.typo_fix:
         return True
     if plan.closing == "agree":

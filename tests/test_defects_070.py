@@ -248,3 +248,85 @@ def test_k_no_activity_question_after_the_answer_is_drafted(runs):
                        for x in st.messages):
                     bad.append(m.text)
     assert not bad, bad[:3]
+
+
+# ---------------------------------------------------------------- third review (final round)
+_TEXT_CREDIT = re.compile(r"(o que|como|igual) (\w+) (disse|falou)|(\w+) j[aá] falou")
+
+
+def test_l_no_text_credit_right_after_own_line(runs):
+    """Any credit wording ("isso, o que enzo disse", "como rafa falou", "x já falou") -- not only the planned
+    revoicings -- never comes right after the speaker's own line."""
+    bad = []
+    for sim in runs:
+        ms = _students(sim)
+        for prev, m in zip(ms, ms[1:]):
+            if prev.speaker == m.speaker and _TEXT_CREDIT.search(m.text.lower()):
+                bad.append((prev.text, m.text))
+    assert not bad, bad[:3]
+
+
+def test_m_no_what_is_the_answer_after_own_draft(runs):
+    """A student who typed the step's answer ("coloquei: ...") does not then ask what the answer is."""
+    bad = []
+    for sim in runs:
+        st = sim.state
+        ms = _students(sim)
+        for i, m in enumerate(ms):
+            if not re.search(r"qual (é )?a resposta|o que (a gente )?escreve", m.text.lower()):
+                continue
+            start = max((d["msg"] for d in st.steps_solved if d["msg"] < m.id), default=-1)
+            if any(x.speaker == m.speaker and x.plan is not None and x.plan.draft is not None and start < x.id < m.id
+                   for x in ms[:i]):
+                bad.append(m.text)
+    assert not bad, bad[:3]
+
+
+def test_n_okayed_draft_waits_quietly(runs):
+    """Once the step's answer was drafted and okayed, no nudge ("bora, falta pouco", "e ai, oq a gente faz
+    nessa?") while the step waits: the pair is writing it down (the line that moves it on is allowed)."""
+    bad = []
+    for sim in runs:
+        st = sim.state
+        ms = _students(sim)
+        bounds = sorted(d["msg"] for d in st.steps_solved)
+        for i, m in enumerate(ms):
+            if m.plan is None or not m.plan.nudge or m.id in bounds:
+                continue          # the line that moves the step on after the wait ("e agora, qual a proxima?") is fine
+            start = max((b for b in bounds if b < m.id), default=-1)
+            if any(x.plan is not None and x.plan.draft == "agree" and start < x.id < m.id for x in ms[:i]):
+                bad.append(m.text)
+    assert len(bad) <= 2, bad[:3]
+
+
+def test_o_elicit_only_after_own_content_line(runs):
+    """ "e no seu?" / "vc concorda?" only right after the speaker's own content line, never after a draft,
+    a closing or a tag."""
+    bad = []
+    for sim in runs:
+        ms = _students(sim)
+        for prev, m in zip(ms, ms[1:]):
+            if m.plan is None or not m.plan.elicit:
+                continue
+            p = prev.plan
+            if prev.speaker != m.speaker or p is None or p.draft is not None or p.closing is not None or p.tag:
+                bad.append((prev.text, m.text))
+    assert not bad, bad[:3]
+
+
+def test_p_dyads_get_past_a_belief_impasse():
+    """A dyad where one partner holds a pressed-but-unrefuted belief does not sit on the impasse until the time
+    cap (review: math-ratio-01 seeds 307 / 309 / 325)."""
+    ends = []
+    for seed in (307, 309, 325):
+        sim = Simulation(load_task(TASKS[seed % 2], language="pt-BR"), seed, n_students=2)
+        sim.run()
+        ends.append(sim.state.ended_reason)
+    assert ends.count("time_cap") == 0, ends
+
+
+def test_q_drafted_step_wait_does_not_livelock():
+    """The quiet wait after an okayed draft moves the clock (seed 302 used to loop on a re-forced turn)."""
+    sim = Simulation(load_task("sci-enzyme-01", language="pt-BR"), 302, n_students=2)
+    sim.run(max_events=5000)
+    assert sim.state.done

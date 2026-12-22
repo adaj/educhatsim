@@ -269,7 +269,8 @@ def test_3_content_runs_capped(runs, mock_runs):
     for sim in runs + mock_runs:
         run_who, n = None, 0
         for m in _stu(sim):
-            content = not is_content_free(m.plan) and not m.plan.opener and not m.plan.tag and m.plan.act != "greeting" \
+            content = not is_content_free(m.plan) and not m.plan.opener and not m.plan.tag and not m.plan.elicit \
+                and m.plan.act != "greeting" \
                 and not m.plan.split_tail and not m.plan.after_hedge  # (0.5.2: the second half of the same line;
             #                                                           0.5.3: a short hedge after it, "acho")
             if m.speaker != run_who:
