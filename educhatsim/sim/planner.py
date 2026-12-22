@@ -1109,7 +1109,9 @@ class ContentPlanner:
         if any(m.speaker == s.id and m.plan is not None and m.plan.act in ("question", "press") for m in stu[-3:]):
             return False      # (a classmate's question just answered may be asked back: "e no seu?")
         mine = sum(1 for m in stu if m.speaker == s.id and m.plan is not None and m.plan.elicit)
-        return mine < self.cfg.elicit_per_student_max
+        from . import realism
+        cap = self.cfg.elicit_per_student_max if realism.is_dyad(st) else self.cfg.elicit_per_student_max_group
+        return mine < cap
 
     def missing_ideas(self, st: SessionState):
         if st.task_complete:
