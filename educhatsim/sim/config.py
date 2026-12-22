@@ -54,13 +54,30 @@ class SimConfig(BaseModel):
     burst_scale: float = 4.0      # re-centres P(same speaker) inside its pilot band (0.5.0: 1.35 -> 3.0; 0.5.1: 4.0)
     max_run_hard_cap: int = 4     # 0.5.0: 3 -> 4 (pilot max run 7, p95 3)
     # 0.7.0 group-size awareness (dyads): the pilot pools groups of 2-4 and the validation study uses
-    # dyads. Below size_ref students the between-speaker gap is scaled by (n / size_ref) ** size_gap_exponent
-    # and the group-silence cap by (n / size_ref) ** size_silence_exponent (n >= size_ref: unchanged).
-    # Without it a dyad had gaps ~2x the pilot's (one candidate for the floor, half the group hazard) and
-    # half its sessions hit the time cap.
-    size_ref: float = 3.0
-    size_gap_exponent: float = 2.7
-    size_silence_exponent: float = 2.5
+    # dyads. The group size n counts the simulated students AND the external participants who have
+    # written (a human or a bot in the chat is one more candidate for the floor). Empirical per-size
+    # multipliers, calibrated offline (template backend) against the 4-group band; sizes not listed: 1.0.
+    # Without them a dyad had gaps ~2x the pilot's (one candidate for the floor, half the group hazard)
+    # and half its sessions hit the time cap; groups of 3 were also slow (gap median 28 s).
+    size_gap_factor: dict[int, float] = Field(default_factory=lambda: {2: 0.3, 3: 0.8})
+    # Dyad silences (0.7.0): a dyad starves for content more often (one partner; fillers gated), so its
+    # silence cap is max_silence_s x size_silence_factor (~115 s), broken anywhere in [lo, 1] x cap; but
+    # with P = size_long_silence_p a silence may run to long_silence_s (ending anywhere between the
+    # short cap and it), which gives the pilot's long tail
+    # (gap p99 244-378 s, max 474 s) without a wall at the short cap (0087cee: 120 s wall, p99 118 s;
+    # a single 240 s cap: p90 176 s, out of band).
+    size_silence_factor: dict[int, float] = Field(default_factory=lambda: {2: 0.35})
+    size_silence_break_lo: dict[int, float] = Field(default_factory=lambda: {2: 0.5})   # not listed: 0.8
+    size_long_silence_p: dict[int, float] = Field(default_factory=lambda: {2: 0.18})
+    long_silence_s: float = 450.0  # cap of such a long silence (0: max_silence_s)
+    # x P(keep the floor) by size (not listed: 1.0). Empty: a dyad factor up to 2.8 did not move P(same
+    # speaker) (~.27), which the planner's same-speaker vetoes bound, not the scheduler.
+    size_burst_factor: dict[int, float] = Field(default_factory=dict)
+    # 0.7.0: after a skipped turn the floor re-drawn from the previous moment is kept even when it lands
+    # after the skipped time (0.6.0 then drew a fresh gap from the skipped time: every skip added a whole
+    # gap, which in a dyad, with one other candidate, stacked into 2-4 min silences)
+    keep_redraw_from_skip: bool = True
+    skip_redraw_max: int = 3      # x group size: consecutive skips re-drawn from the previous moment (then, and while closing, the 0.6.0 rule)
     burst_after_question: float = 1.0     # x P(keep the floor) right after one's own question (never a filler)
     burst_after_external: float = 0.3     # x P(keep the floor) right after an external participant's message
     gap_rate_exponent: float = 0.5        # gap scaled by (Lambda_ref / Lambda) ** exponent
@@ -91,7 +108,7 @@ class SimConfig(BaseModel):
     # length model: lognormal(ln 4, .75) * verbosity; one-word atoms; hard cap
     len_mu: float = math.log(4.0)
     len_sigma: float = 0.75
-    p_one_word: float = 0.14           # 0.7.0: 0.2 -> 0.14 (recalib 4 groups)
+    p_one_word: float = 0.22           # 0.7.0: 0.2 -> 0.14 (recalib 4 groups) -> 0.22 (coherence guards drop one-word fillers)
     max_words: int = 30
     # task progress (rule 6): correct claims per gold KC needed since step start
     min_correct_claims_per_kc: int = 3
@@ -246,9 +263,11 @@ class SimConfig(BaseModel):
                 data.setdefault(k, v)
         return data
 
-    def size_factor(self, n: int, exponent: float) -> float:
-        """(n / size_ref) ** exponent below size_ref students, else 1.0."""
-        return (max(1, n) / self.size_ref) ** exponent if exponent and n < self.size_ref else 1.0
+    def size_factor(self, n: int, kind: str = "gap") -> float:
+        """Per-group-size multiplier (kind: gap | silence | burst); 1.0 for sizes not listed."""
+        table = {"gap": self.size_gap_factor, "silence": self.size_silence_factor,
+                 "burst": self.size_burst_factor}[kind]
+        return float(table.get(int(n), 1.0))
 
     def step_dwell_s(self, n_steps: int) -> float:
         """Minimum time a step stays open (sim seconds)."""

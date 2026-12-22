@@ -487,6 +487,12 @@ TYPO_ABBREV = {"você": "vc", "voce": "vc", "vocês": "vcs", "voces": "vcs", "ta
                "verdade": "vdd", "muito": "mt", "hoje": "hj", "mesmo": "msm", "quando": "qnd", "para": "pra"}
 OFFTASK_REPLY = ["sério?", "nossa eu tbm", "pior que é", "ah eu vi isso", "aff nem fala", "eu também",
                  "mds sim", "nem me fala", "ah é?", "que isso"]
+# 0.7.0: open questions (not yes/no) are answered, never just agreed with; agreement leads
+OPEN_QUESTION_RE = re.compile(r"\b(qual|quais|o que|oq|como|por que|pq|quanto|quantos|quantas|onde|quem|quando|ou)\b")
+AGREE_LEAD_RE = re.compile(r"^(isso|e isso|exato|vdd|verdade|concordo|sim|aham|tbm acho)\b")
+# 0.7.0: "eu também" only answers a first-person remark ("vou so dormir o fds"), never "ta um sol hj"
+OFFTASK_REPLY_SELF = ["nossa eu tbm", "eu também"]
+FIRST_PERSON_RE = re.compile(r"\b(eu|vou|to|tava|tou|queria|quero|comprei|amei|preciso|fiz|meu|minha|tenho|estou|fui|dormi)\b")
 INTERFACE_ANSWERS = {
     "save_mechanism": ["acho que salva sozinho sim", "o meu salvou quando cliquei fora da caixa"],
     "slider_meaning": ["acho que é o quanto a gente tem certeza da resposta", "acho q é tipo o nivel de certeza da hipótese"],
@@ -533,6 +539,11 @@ DRAFT_CONFIDENCE = ["coloquei uns {pct}% na confiança", "eu botei {pct} na barr
 DRAFT_TYPED = ["pronto, coloquei", "escrevi ja", "mandei aqui", "coloquei la"]
 NUDGE_LINES = ["e ai gente, bora continuar?", "gente cade vcs", "alguem ai? bora fazer", "e ai, oq a gente faz nessa?",
                "gente vamo terminar essa parte", "ei, vcs tao ai?"]
+# 0.7.0: a dyad's nudges (no plural address): with only "e ai, oq a gente faz nessa?" left after the
+# plural filter, a stalled dyad repeated it verbatim up to 10 times
+NUDGE_LINES_DYAD = ["e ai, oq a gente faz nessa?", "bora terminar essa parte", "e agora, qual a proxima?",
+                    "oq falta nessa?", "acho q a gente ta travado kkk", "bora, falta pouco", "vamo fechar essa logo",
+                    "e entao", "oq vc acha q falta?"]
 STEP_Q_LEADS = ["gente a pergunta é: ", "entao, ", "pera, ", "gente, "]
 CLOSING_AGREE_BRIEF = ["blz", "pode ser", "ok", "fechou", "sim", "bora", "uhum"]
 FACT_LEADS_FRAMED = ["aqui diz que ", "li que ", "aparentemente ", "no meu diz que ",
@@ -646,8 +657,9 @@ def say_this_realism(task, plan, names: dict) -> str | None:
 # ------------------------------------------------------------------ 0.5.3: dyads, leads (sim/realism.py)
 # plural address, matched on accent-folded text; "a gente" / "pra gente" / "da gente" (= we / us / our) and
 # "muita gente" / "todo mundo" (people in general) are not an address
-PLURAL_ADDRESS_RE = re.compile(r"\b(?:galera|pessoal|vcs|voces|alguem|ninguem|quem mais|gnte)\b"
-                               r"|(?<!\ba )(?<!\bpra )(?<!\bda )(?<!\bde )(?<!\bmuita )(?<!\bessa )\bgente\b")
+PLURAL_ADDRESS_RE = re.compile(r"\b(?:galera|pessoal|vcs|voces|alguem|ninguem|quem mais)\b"
+                               r"|(?<!\ba )(?<!\bpra )(?<!\bda )(?<!\bde )(?<!\bmuita )(?<!\bessa )\bg(?:e)?nte\b")
+# (0.7.0: the typo "a gnte" (= a gente, we) is not an address either)
 DYAD_REWRITES = [
     (r"\b(oi|oie|eai|e ai|iae|boa noite|bom dia|boa tarde|salve|opa)\s+(?:gente|galera|pessoal)\b", r"\1 {name}"),
     (r"^(?:gente|galera|pessoal|gnte)[,!]?\s+(?=\S)", "{name} "), (r"[,\s]+(?:gente|galera|pessoal)\s*(?=[?!.]*$)", ""),

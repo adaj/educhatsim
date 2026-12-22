@@ -16,9 +16,15 @@ from __future__ import annotations
 
 import math
 
-from ..models.rng import RNG
+from ..models.rng import RNG, derive_seed
 from ..models.session import PlannedEvent, SessionState
 from .config import SimConfig
+
+
+def group_size(st: SessionState) -> int:
+    """Candidates for the floor (0.7.0): the simulated students plus the external participants who
+    have written in the chat."""
+    return len(st.roster) + len(st.spoken_externals())
 
 
 def can_answer(st: SessionState, sid: str, qmsg) -> str | None:
@@ -156,15 +162,32 @@ class Scheduler:
         would come later, someone who is already in the chat speaks at the cap (a forced turn: it says
         something, preferably with content). Prefers the planned speaker unless they spoke last."""
         cap = self.cfg.max_silence_s
+        lo = 0.8
         if cap:
-            cap *= self.cfg.size_factor(len(st.roster), self.cfg.size_silence_exponent)
+            n = group_size(st)
+            p_long = self.cfg.size_long_silence_p.get(n, 0.0)
+            # (0.7.0) a dyad's silences are broken sooner (one partner, starving for content), but now and
+            # then a silence runs to the full cap: the pilot's long tail (p99 ~4-6 min) without a wall at the
+            # short cap. Drawn once per silence (seeded by session seed and message count).
+            long_silence = (p_long > 0 and st.closing is None and not st.task_complete
+                            and RNG(derive_seed(st.seed, f"long_silence:{len(st.messages)}")).random() < p_long)
+            short = cap * self.cfg.size_factor(n, "silence")
+            lo = self.cfg.size_silence_break_lo.get(n, 0.8)
+            if long_silence and self.cfg.long_silence_s > short:
+                # a long silence ends anywhere between the short cap and long_silence_s (no hole in the tail)
+                cap = self.cfg.long_silence_s
+                lo = short / cap
+            else:
+                cap = short
         if not cap or not st.messages or st.closing == "done":
             return ev
         limit = st.last_message_t + cap
         if ev.t <= limit:
             return ev
         # someone breaks the silence somewhere in the last fifth before the cap (no spike at the cap)
-        t = max(st.last_message_t + cap * rng.uniform(0.8, 1.0), now)
+        # (0.7.0: in a dyad, with one partner to break it, the silence ends over a wider window, so the
+        # gap tail spreads out instead of piling up just below the cap)
+        t = max(st.last_message_t + cap * rng.uniform(lo, 1.0), now)
         ready = [i for i in st.roster if st.student(i).traits.lurk_until_min * 60.0 <= t]
         if not ready:
             return ev                      # nobody has arrived yet
@@ -219,7 +242,8 @@ class Scheduler:
         if last is not None and lam.get(last, 0) > 0:
             # soft cap: the keep-the-floor probability decays with every consecutive turn
             # (burst_decay ** (run - 1)); hard cap at max_run_hard_cap
-            burst_p = (min(0.95, st.student(last).traits.burstiness * cfg.burst_scale)
+            burst_p = (min(0.95, st.student(last).traits.burstiness * cfg.burst_scale
+                           * cfg.size_factor(group_size(st), "burst"))
                        * (0.5 if others_addressed else 1.0) * cfg.burst_decay ** max(0, run - 1))
             if capped:
                 burst_p = 0.0
@@ -270,7 +294,7 @@ class Scheduler:
             total = sum(lam.values())
             gap = rng.lognormal(math.log(cfg.gap_median_s), cfg.gap_sigma)
             gap *= (cfg.lambda_ref / total) ** cfg.gap_rate_exponent
-            gap *= cfg.size_factor(len(ids), cfg.size_gap_exponent)
+            gap *= cfg.size_factor(group_size(st), "gap")
         if st.closing in ("propose", "confirm"):
             # the group is wrapping up; the proposal / confirmation follows promptly
             gap = min(gap, 90.0, rng.lognormal(math.log(12.0), 0.6))

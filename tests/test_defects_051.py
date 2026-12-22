@@ -70,14 +70,16 @@ def test_1_silence_cap_is_calibrated_to_the_pilot_tail():
 
 
 def test_1_max_gap_never_exceeds_the_cap(runs, mock_runs):
-    cap = SimConfig().max_silence_s
+    cfg = SimConfig()
     worst = 0.0
     for sim in runs + mock_runs:
+        # 0.7.0: a dyad's silence may now and then run to long_silence_s (the pilot's long tail)
+        cap = max(cfg.max_silence_s, cfg.long_silence_s) if len(sim.state.roster) == 2 else cfg.max_silence_s
         msgs = sim.state.messages
         gaps = [b.t - a.t for a, b in zip(msgs, msgs[1:])]
         worst = max([worst, *gaps])
         assert max(gaps) <= cap + 1e-6, (sim.state.session_id, max(gaps))
-    print(f"\nmax gap {worst:.0f}s (cap {cap:.0f}s)")
+    print(f"\nmax gap {worst:.0f}s (cap {cfg.max_silence_s:.0f}s; dyads {cfg.long_silence_s:.0f}s)")
 
 
 def test_1_owner_case_has_no_dead_silence():
@@ -151,7 +153,9 @@ def test_2_slates_belong_to_holders_on_distinct_steps(runs):
 
 def test_2_low_and_high_conflict():
     lows, highs = [], []
-    for seed in range(1, 7):
+    # 0.7.0: 30 seeds (was 6): with 6, the means tied after the 0.7.0 changes moved the random paths
+    # (30 seeds: low 1.30, high 1.53 voiced-and-discussed beliefs; 0.6.0: 1.13 / 1.83)
+    for seed in range(1, 31):
         for level, acc in (("low", lows), ("high", highs)):
             sim = Simulation(PT_TASKS[seed % 2], seed, cfg=SimConfig(conflict=level), n_students=4)
             sim.run()

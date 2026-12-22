@@ -146,8 +146,13 @@ def test_c_every_session_ends_with_a_closing_synthesis(runs, mock_runs):
         else:
             assert st.closing_forced and prop.plan.partial
             assert prop.t <= sim.end_t                       # the wrap-up fits before the time cap
-            # it sums up only what the group established
-            assert set(prop.plan.ideas) <= set(st.ideas_voiced)
+            # it sums up only what the group established: ideas voiced in the chat, plus (0.5.3) the correct
+            # version of a belief someone gave up in the chat (0.7.0: made explicit here)
+            conceded_kcs = {sim.task.misconception(m.plan.concedes).kc for m in st.messages
+                            if m.plan is not None and m.plan.concedes and m.id < prop.id}
+            extra = set(prop.plan.ideas) - set(st.ideas_voiced)
+            kc_of = {ki.id: ki.kc for ki in sim.task.all_key_ideas()}
+            assert all(kc_of[i] in conceded_kcs for i in extra), (st.session_id, extra)
     print(f"\nended: {dict(ends)}")
     assert ends["complete"] >= 0.6 * sum(ends.values())
 

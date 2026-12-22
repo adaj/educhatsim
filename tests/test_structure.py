@@ -165,7 +165,7 @@ def test_session_length_and_silence_tail(sim_stats):
 #   - P(same speaker): a dyad has one candidate for the floor.
 # one_word_share is held to the TOL-widened band (dyads write more short replies to each other).
 DYAD_N = 60
-DYAD_STRICT = ("gap_median_s", "gap_p90_s", "gap_p95_s", "msgs_per_session_median")
+DYAD_STRICT = ("gap_median_s", "gap_p90_s", "gap_p95_s", "gap_p99_s", "gap_max_s", "msgs_per_session_median")
 DYAD_WIDENED = ("one_word_share", "words_median")
 
 
@@ -199,14 +199,14 @@ def test_dyad_stats_inside_band(dyad_stats):
 
 
 def test_dyad_fillers_and_session_end(dyad_runs, dyad_stats):
-    """Dyads: pilot-like filler shares, sessions of 25-37 min that mostly end by solving the task (0.6.0:
-    half hit the time cap), and no silence beyond the dyad's (shorter) cap."""
+    """Dyads: pilot-like filler shares, sessions of 25-37 min that end by solving the task (0.6.0: half hit
+    the time cap; 0087cee: 14/60), and no silence beyond the long-silence cap."""
     from educhatsim.sim.config import SimConfig
     tg = load_targets()["band"]
     assert dyad_stats["idk_share"] <= tg["idk_share"]["max"] + 0.02
     assert dyad_stats["backchannel_share"] <= tg["backchannel_share"]["max"] + 0.03
     assert 25.0 <= dyad_stats["session_minutes_median"] <= 37.0
     capped = sum(s.state.ended_reason != "complete" for s in dyad_runs)
-    assert capped <= 0.25 * len(dyad_runs), capped
+    assert capped <= 0.15 * len(dyad_runs), capped
     cfg = SimConfig()
-    assert dyad_stats["gap_max_s"] <= cfg.max_silence_s * cfg.size_factor(2, cfg.size_silence_exponent) + 1e-6
+    assert dyad_stats["gap_max_s"] <= max(cfg.long_silence_s, cfg.max_silence_s) + 1e-6

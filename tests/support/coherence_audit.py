@@ -323,8 +323,8 @@ LEAD_LINES = {
 LEAD_WORDS = {"pt-BR": {"pera", "galera", "olha", "mano", "tipo", "entao", "gente", "ei", "gnte"},
               "en": {"wait", "guys", "so", "look", "hold", "um", "like"}}
 PLURAL_RE = {
-    "pt-BR": re.compile(r"\b(?:galera|pessoal|vcs|voces|alguem|ninguem|quem mais|gnte)\b"
-                        r"|(?<!\ba )(?<!\bpra )(?<!\bda )(?<!\bde )\bgente\b"),
+    "pt-BR": re.compile(r"\b(?:galera|pessoal|vcs|voces|alguem|ninguem|quem mais)\b"
+                        r"|(?<!\ba )(?<!\bpra )(?<!\bda )(?<!\bde )\bg(?:e)?nte\b"),   # 0.7.0: "a gnte" = we
     "en": re.compile(r"\b(?:guys|everyone|everybody|anyone|anybody|nobody|no one|you all|y ?all|you two)\b"),
 }
 CONCEDE_RE = {

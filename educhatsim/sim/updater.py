@@ -255,13 +255,16 @@ class StateUpdater:
         if st.task_complete:
             return None
         p = msg.plan
-        if st.closing_forced:
-            return None        # wrapping up under time pressure: no step is solved any more (0.5.1)
         new_idea = False
         for idea in plan_ideas(self.task, p):
             if idea not in st.ideas_voiced:
                 st.ideas_voiced[idea] = msg.id
                 new_idea = True
+        if st.closing_forced:
+            # wrapping up under time pressure: no step is solved any more (0.5.1); the ideas voiced are
+            # still recorded (0.7.0: the partial synthesis could otherwise sum up an idea the chat voiced
+            # during the wrap-up as if it had never been said)
+            return None
         step = self.task.steps[st.step_idx]
         gold = self.task.gold_for(step.id)
         if p.act in ON_TASK_CONTENT_ACTS and p.is_correct and p.kc is not None and p.kc in gold.kcs:
@@ -270,6 +273,13 @@ class StateUpdater:
                 st.step_speakers.append(msg.speaker)
             st.last_progress_t = msg.t
             st.last_progress_msg = msg.id
+        elif (len(st.students) == 2 and p.act == "agree" and p.kc is not None and p.kc in gold.kcs
+              and p.is_correct is not False
+              and not p.misconception_id and msg.speaker not in st.step_speakers):
+            # 0.7.0 (dyads): agreeing while restating the fact ("ah, pedaço menor = mais area? faz sentido entao")
+            # makes the student a step speaker (not a counted claim); without it a dyad whose second
+            # student could only revoice -- vetoed as a near-duplicate -- never reached 2 speakers
+            st.step_speakers.append(msg.speaker)
         if new_idea or p.addresses_misconception:
             st.last_progress_msg = msg.id      # stall detection only (last_progress_t keeps its meaning)
         if not self.step_ready(st, step.id, msg.t):
@@ -319,7 +329,11 @@ class StateUpdater:
 
     def _content_ready(self, st: SessionState, step_id: str) -> bool:
         gold = self.task.gold_for(step_id)
-        if not (all(st.step_correct.get(k, 0) >= self.cfg.min_correct_claims_per_kc for k in gold.kcs)
+        # 0.7.0: a dyad needs at most 2 counted claims per KC. With 3, and own-repeats and near-duplicate
+        # revoicings vetoed by the realism guard, a dyad whose second student had already echoed the fact
+        # could never reach the third claim: it looped on "e ai, oq a gente faz nessa?" until the time cap
+        need = min(self.cfg.min_correct_claims_per_kc, max(2, len(st.students)))
+        if not (all(st.step_correct.get(k, 0) >= need for k in gold.kcs)
                 and len(st.step_speakers) >= min(self.cfg.min_distinct_speakers, len(st.students))):
             return False
         if self.cfg.require_key_ideas and self.missing_key_ideas(st, step_id):

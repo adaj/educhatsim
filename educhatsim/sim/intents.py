@@ -100,5 +100,17 @@ def allowed(st, sid: str, act: str, cfg=None) -> list[str]:
         used[m.plan.intent] = used.get(m.plan.intent, 0) + 1
     # each specific confusion is voiced at most once per session, group-wide
     session = {m.plan.intent for m in stu if m.plan is not None and m.plan.intent and not m.plan.answers_intent}
-    return [k for k in bank(act) if used.get(k, 0) < SESSION_MAX and k not in own_recent
+    keys = [k for k in bank(act) if used.get(k, 0) < SESSION_MAX and k not in own_recent
             and k not in group_recent and k not in session]
+    # 0.7.0: "pera nao entendi" reacts to a classmate's content line, never to an off-task remark, an
+    # "ok" or the partner agreeing with one's own point; and once the answer is written up nobody asks
+    # what the task is about
+    last = next((m for m in reversed(st.messages) if m.kind == "student"), None)
+    lp = last.plan if last is not None else None
+    if "lost" in keys and (last is None or last.speaker == sid or lp is None or lp.act in (
+            "off_task", "backchannel", "agree", "idk", "refusal", "greeting", "interface")
+            or not (lp.fact_ids or lp.claim in ("fact", "correct", "misconception"))):
+        keys.remove("lost")
+    if getattr(st, "task_complete", False) or getattr(st, "closing", None) is not None:
+        keys = [k for k in keys if k not in PROCEDURAL]
+    return keys

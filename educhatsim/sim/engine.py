@@ -10,6 +10,8 @@ replays bit-identically.
 """
 from __future__ import annotations
 
+import re
+
 import copy
 
 from ..models.message import ContentPlan, Message
@@ -28,6 +30,10 @@ from .updater import StateUpdater
 OPEN_ADDRESS_TURNS = 6     # an address left unanswered this many turns is dropped
 ADDRESS_ACTS = {"question", "press", "disagree", "explain", "on_task_claim", "interface"}
 
+
+# 0.7.0 (english defaults; pt-BR in lang/pt_br.py): open questions and agreement leads
+OPEN_QUESTION_RE = re.compile(r"\b(what|which|how|why|where|who|when|or)\b")
+AGREE_LEAD_RE = re.compile(r"^(yeah|yes|true|exactly|agree|i agree|same)\b")
 
 class Simulation:
     def __init__(self, task: Task | str, seed: int, cfg: SimConfig | None = None,
@@ -51,6 +57,7 @@ class Simulation:
         # 0.5.1: conflict top-up / slates and the closing responders draw from their own streams
         self.rngs.streams["conflict"] = RNG(derive_seed(seed, "conflict"))
         self.rngs.streams["closing"] = RNG(derive_seed(seed, "closing"))
+        self._skip_chain = 0      # 0.7.0: consecutive skipped turns since the last message
         conflict.top_up(self.task, students, self.cfg, self.rngs["conflict"])
         self.state.slates = conflict.make_slates(self.task, students, self.cfg, self.rngs["conflict"])
         realism.init_context(self.state, self.cfg, self.rngs["realism"])
@@ -127,17 +134,21 @@ class Simulation:
             return
         t0 = st.t
         st.t = t
-        if self._student_turn(planned.speaker, forced=planned.forced) is None:
+        msg = self._student_turn(planned.speaker, forced=planned.forced)
+        if msg is None:
             # nothing to say: that student stays quiet until then, and the floor is re-drawn from the
             # previous moment (a skipped turn does not eat the group's time)
             st.quiet_until[planned.speaker] = t
             st.t = t0
             nxt = self.scheduler.plan_next(st, t0, self.rngs["sched"])
-            if nxt is None or nxt.t > t:
+            self._skip_chain += 1
+            if nxt is None or (nxt.t > t and not (self.cfg.keep_redraw_from_skip and st.closing is None
+                                                  and self._skip_chain <= self.cfg.skip_redraw_max * len(st.roster))):
                 st.t = t
                 nxt = self.scheduler.plan_next(st, t, self.rngs["sched"])
             st.planned = nxt
             return
+        self._skip_chain = 0
         st.planned = self.scheduler.plan_next(st, st.t, self.rngs["sched"])
 
     def _wrap_up_in_time(self) -> None:
@@ -192,20 +203,53 @@ class Simulation:
                 plan = None          # (0.7.0) no "pq?" at one's own line, no "e ai?" seconds after one's own
                 #                      question. A skipped turn does not eat the clock: the floor is re-drawn
                 #                      from the previous moment, so in a dyad it passes to the partner
+        if plan is not None and text and self._agrees_with_open_question(plan, sid, text):
+            # (0.7.0) "isso" / "vdd" / "x já falou" is no answer to "qual ...?": a content line drops the
+            # agreement lead ("isso, acima de 60 ..." -> "acima de 60 ..."); a bare agreement stays unsaid
+            from .. import lang
+            from .realizer import fold_text
+            agree_re = lang.attr(self.task, "AGREE_LEAD_RE", AGREE_LEAD_RE)
+            stripped = re.sub(r"^\W+", "", text[agree_re.match(fold_text(text)).end():]) \
+                if agree_re.match(fold_text(text)) else ""
+            if (plan.fact_ids or plan.claim in ("fact", "correct", "misconception")) and not plan.revoice \
+                    and len(stripped.split()) >= 3:
+                text = stripped
+            elif not forced:
+                plan = None
         if plan is not None and not (plan.closing or plan.opener or plan.replies_to_external or plan.nudge
                                      or plan.draft) and \
                 (realism.content_free_text(text, self.task) or self.planner.is_content_free_plan(plan)) and \
                 (self.planner.content_free_run(st) >= self.cfg.max_content_free_run
-                 or self._content_free_window(st) >= 3):     # 0.7.0: off-task replies too, at most 3 in any 6
+                 or self._content_free_window(st) >= 3        # 0.7.0: off-task replies too, at most 3 in any 6
+                 or self._content_free_window(st, wide=True) >= 4):  # off-task and openers too: at most 4 in 6
             plan = None             # the wording came out as one more filler after a run of them: quiet
             st.slippage_log.append({"type": "filler_gate", "msg": len(st.messages), "speaker": sid,
                                     "reason": "content_free_run_text", "draft": text, "new_act": None})
+        if (plan is not None and not forced and not (plan.closing or plan.replies_to_external or plan.nudge
+                                                     or plan.draft or plan.split_tail)
+                and ((plan.act == "off_task" and plan.anchor_turn is None) or plan.opener)
+                and self._content_free_window(st, wide=True) >= 3):
+            plan = None             # (0.7.0) a new off-task thread or a lone opener counts in the 3-in-6 window
+            #                         too (a reply to a classmate's off-task remark stays: pilot uptake)
+            st.slippage_log.append({"type": "filler_gate", "msg": len(st.messages), "speaker": sid,
+                                    "reason": "content_free_window", "draft": text, "new_act": None})
         after_opener = bool(st.messages) and st.messages[-1].speaker == sid and \
             st.messages[-1].plan is not None and st.messages[-1].plan.opener
         if plan is None and (forced or after_opener):
             # the silence cap was reached, or the student already typed "pera ...": a short nudge / the
             # activity question at least (never a lone opener)
-            plan, text = self._nudge(sid)
+            if log is not None and len(log) > n0:
+                # (0.7.0) the realized draft was dropped and the turn says something else: its records are
+                # kept aside, not filed as this turn's record
+                if not hasattr(self.realizer, "skipped_log"):
+                    self.realizer.skipped_log = []
+                self.realizer.skipped_log.extend(log[n0:])
+                del log[n0:]
+                plan, text = self._nudge(sid)
+                log.append({"msg": len(st.messages), "speaker": sid, "act": plan.act, "attempts": 0,
+                            "templated": True})
+            else:
+                plan, text = self._nudge(sid)
         pend = st.pending_contribution
         if pend is not None and pend.get("after") and pend["speaker"] == sid and (
                 plan is None or plan.claim not in ("fact", "correct", "misconception")):
@@ -376,6 +420,16 @@ class Simulation:
                     info["resolution"], info["final"] = "skipped", None
                     st.slippage_log.append(info)
                     return None, None
+                if info.get("resolution") is None and not self.planner.is_content_free_plan(plan):
+                    # (0.7.0) a content plan in place of the dropped line is worded by the realizer (content
+                    # is never templated); its record becomes the turn's record; no passing wording: quiet
+                    v = self._finalize(plan, sid, self.realizer.realize(plan, s, self.task, rng, self.names, st=st))
+                    if realism.check(v, st, sid, self.task, self.names, plan) is not None:
+                        info["resolution"], info["final"] = "skipped", None
+                        st.slippage_log.append(info)
+                        return None, None
+                    text, info["resolution"] = v, "different_plan"
+                    info["new_act"] = plan.act
                 if info.get("resolution") is None:
                     tr = TemplateRealizer()
                     v = text
@@ -442,6 +496,17 @@ class Simulation:
         if prev.text.rstrip().endswith("?") or (prev.plan is not None and prev.plan.tag) or (
                 last is not None and last.speaker != s.id and last.text.rstrip().endswith("?")):
             return None       # 0.7.0: a line asked as a question is not agreed with ("x já falou isso, concordo")
+        if last is not None and last.speaker == s.id:
+            return None       # 0.7.0: no "isso, igual enzo disse" right after one's own line
+        recent = [m.id for m in self.state.student_msgs()[-6:]]
+        if prev.id not in recent:
+            return None       # 0.7.0: "x já falou isso" points at something said just now, not ten minutes ago
+        if (plan.claim == "misconception" and not plan.misconception_id) or (
+                plan.claim != "misconception" and not plan.fact_ids):
+            return None       # 0.7.0: a credit line always backs a fact ("x já falou isso" about nothing)
+        if last is not None and last.id != prev.id and last.plan is not None and last.plan.act in (
+                "off_task", "backchannel", "idk", "refusal", "greeting", "interface"):
+            return None       # 0.7.0: not right after an off-task / filler line ("ah eu vi isso" -> "x já falou isso")
         from .content import message_facts, own_statements
         facts = message_facts(self.task, prev)
         if any(m.speaker == s.id and m.id < prev.id and (
@@ -616,15 +681,41 @@ class Simulation:
         from . import promptleak
         if promptleak.hits(f"*{orig.lower()}", self.names, sid):
             return
+        if realism.is_dyad(st) and realism.plural_address(f"*{orig.lower()}", self.task):
+            return              # 0.7.0: a lone "*gente" reads as a plural address in a dyad
         tp = ContentPlan(act="explain", split_tail=f"*{orig.lower()}", typo_fix=True, continuation=True, target_len=1)
         st.pending_contribution = {"speaker": sid, "plan": tp.model_dump(), "after": True}
 
-    def _content_free_window(self, st) -> int:
-        """Content-free lines (by plan or by text; openers excepted) among the last 5 student messages."""
+    def _agrees_with_open_question(self, plan, sid: str, text: str) -> bool:
+        """0.7.0: the line right after a classmate's open question (qual / oq / como / ... ou ...?) only
+        agrees ("isso", "vdd", "concordo", a credit line) instead of answering it. A yes/no question
+        ("ta certo isso?", "pode ser?") can be agreed with."""
+        from .. import lang
+        from .realizer import fold_text
+        st = self.state
+        last = next((m for m in reversed(st.messages) if st.is_student(m.speaker)), None)
+        if last is None or last.speaker == sid or not last.text.rstrip().endswith("?"):
+            return False
+        if plan.answers_intent or plan.replies_to_external or plan.closing or plan.draft is not None \
+                or plan.concedes or plan.opener:
+            return False      # okaying a proposal, giving in with the reason, or a lead word before one's line
+        wh = lang.attr(self.task, "OPEN_QUESTION_RE", OPEN_QUESTION_RE)
+        if not wh.search(fold_text(last.text)):
+            return False
+        agree_re = lang.attr(self.task, "AGREE_LEAD_RE", AGREE_LEAD_RE)
+        return bool(plan.act in ("agree", "backchannel") or plan.revoice or agree_re.match(fold_text(text)))
+
+    def _content_free_window(self, st, wide: bool = False) -> int:
+        """Content-free lines (by plan or by text) among the last 5 student messages. wide (0.7.0): also
+        off-task lines and lone openers ("pera", "olha oq diz aqui"), for the gate on new off-task threads
+        and openers; the filler gate keeps the narrow count (with the wide one there, a run of off-task
+        remarks blocked every filler, the closing proposer included, until the time cap)."""
         n = 0
         for m in st.student_msgs()[-5:]:
-            if m.plan is not None and not m.plan.opener and (
-                    self.planner.is_content_free_plan(m.plan) or realism.content_free_text(m.text, self.task)):
+            if m.plan is None:
+                continue
+            if (wide and (m.plan.opener or m.plan.act == "off_task")) or (not m.plan.opener and (
+                    self.planner.is_content_free_plan(m.plan) or realism.content_free_text(m.text, self.task))):
                 n += 1
         return n
 

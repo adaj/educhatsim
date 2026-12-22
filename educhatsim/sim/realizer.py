@@ -197,7 +197,12 @@ def normalize_chat(text: str, rng: RNG, task=None) -> str:
 
 # English banks (invented lines)
 GREETING_BY_PERIOD = {"manha": ["good morning", "morning guys"], "tarde": ["good afternoon"], "noite": ["good evening"]}
+NUDGE_LINES_DYAD = ["so what do we do here?", "whats next?", "what's missing here?", "let's finish this one",
+                    "i think we're stuck lol", "what do you think is missing?"]
 OFFTASK_REPLY = ["same", "fr?", "wait really?", "me too", "ugh same", "ok thats true", "no way"]
+# 0.7.0: "me too" only answers a first-person remark ("im so tired"), never "the music in here lol"
+OFFTASK_REPLY_SELF = ["same", "me too", "ugh same"]
+FIRST_PERSON_RE = re.compile(r"\b(i|im|i'm|my|me|ive|i've|ill|i'll)\b")
 INTERFACE_ANSWERS = {
     "save_mechanism": ["i think it saves by itself", "mine saved when i clicked outside the box"],
     "slider_meaning": ["i think its how sure we are", "its for how confident we are in the answer"],
@@ -374,7 +379,8 @@ class TemplateRealizer:
         if plan.nudge:
             bank = _L(task, "NUDGE_LINES", NUDGE_LINES)
             if realism.is_dyad(st):
-                bank = [b for b in bank if not realism.plural_address(b, task)] or bank
+                bank = [b for b in _L(task, "NUDGE_LINES_DYAD", NUDGE_LINES_DYAD) + bank
+                        if not realism.plural_address(b, task)] or bank
             return rng.choice(fresh_forms(bank, st, cap=1))
         if plan.step_move:
             n = (getattr(st, "step_idx", 0) or 0) + 1
@@ -408,6 +414,10 @@ class TemplateRealizer:
         if plan.act == "off_task" and plan.anchor_turn is not None and plan.target_len > 1:
             said = {fold_text(m.text) for m in (getattr(st, "messages", None) or [])}
             replies = [x for x in _L(task, "OFFTASK_REPLY", OFFTASK_REPLY) if fold_text(x) not in said]
+            anchor = next((m for m in (getattr(st, "messages", None) or []) if m.id == plan.anchor_turn), None)
+            if anchor is None or not _L(task, "FIRST_PERSON_RE", FIRST_PERSON_RE).search(fold_text(anchor.text)):
+                selfish = {fold_text(x) for x in _L(task, "OFFTASK_REPLY_SELF", OFFTASK_REPLY_SELF)}
+                replies = [x for x in replies if fold_text(x) not in selfish]
             if replies and rng.bernoulli(0.6):
                 return rng.choice(replies)        # (a reply line is not reused verbatim in a session)
             return off_task_line(plan, rng, st, task)

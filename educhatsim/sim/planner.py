@@ -1460,8 +1460,12 @@ class ContentPlanner:
     def nudge_plan(self, st: SessionState, s: StudentState, rng: RNG) -> ContentPlan:
         """The activity question (once per step), else a short nudge to the group."""
         kc = self.current_kc(st)
-        if kc is not None and not any(m.plan is not None and m.plan.step_q and m.id > st.step_started_msg
-                                      for m in st.messages):
+        # 0.7.0: once an answer for this step was proposed or typed ("coloquei: ..."), nobody re-posts the
+        # activity question
+        drafted = any(m.plan is not None and m.plan.draft is not None and m.id > st.step_started_msg
+                      for m in st.messages)
+        if kc is not None and not drafted and not any(m.plan is not None and m.plan.step_q
+                                                      and m.id > st.step_started_msg for m in st.messages):
             return self._finish(ContentPlan(act="question", kc=kc, step_q=True), s, rng, st)
         return self._finish(ContentPlan(act="question", kc=kc, nudge=True), s, rng, st)
 
