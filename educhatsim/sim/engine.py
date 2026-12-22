@@ -132,9 +132,23 @@ class Simulation:
                 st.ended_reason = "time_cap"
             st.t = min(max(st.t, t if t is not None else st.t), stop)
             return
-        if self._idle_wait():
-            # (0.7.0) the drafted and okayed step only waits for its dwell: the chat stays quiet until it is over
-            # (re-planning at the same moment instead re-forced the same turn forever)
+        if self._idle_wait() and planned.t <= st.step_started_t + self.cfg.step_dwell_s(len(self.task.steps)):
+            # (0.7.0) the drafted and okayed step only waits for its dwell: side talk may go on (an off-task
+            # line), anything else stays quiet until the dwell is over (re-planning at the same moment instead
+            # re-forced the same turn forever)
+            self._waiting = True
+            t0 = st.t
+            try:
+                st.t = t
+                msg = self._student_turn(planned.speaker, forced=False) if not planned.forced else None
+            finally:
+                self._waiting = False
+            if msg is None:
+                st.t = t0
+            else:
+                self._skip_chain = 0
+                st.planned = self.scheduler.plan_next(st, st.t, self.rngs["sched"])
+                return
             dwell_end = st.step_started_t + self.cfg.step_dwell_s(len(self.task.steps))
             nt = min(max(dwell_end, t) + 1.0, stop)
             st.t = max(st.t, nt - 1.0)
@@ -184,6 +198,10 @@ class Simulation:
     def _student_turn(self, sid: str, forced: bool = False) -> Message | None:
         st = self.state
         plan = self.planner.plan(st, sid, self.rngs["sched"], forced=forced)
+        if plan is not None and plan.act == "press" and plan.addresses_misconception and self._presses_spent(sid, plan):
+            plan = None             # (0.7.0) a third "mas pq?" at the same belief reads as nagging: quiet instead
+        if plan is not None and getattr(self, "_waiting", False) and plan.act != "off_task":
+            plan = None             # (0.7.0) while the okayed answer is written down only side talk goes on
         if plan is None:            # nothing to say: the student stays quiet (logged by the planner)
             st.skipped_turns += 1
             return None
@@ -730,6 +748,15 @@ class Simulation:
         tp = ContentPlan(act="explain", split_tail=f"*{orig.lower()}", typo_fix=True, continuation=True, target_len=1)
         st.pending_contribution = {"speaker": sid, "plan": tp.model_dump(), "after": True}
 
+    def _presses_spent(self, sid: str, plan) -> bool:
+        """0.7.0: `sid` already pressed this belief twice since its holder last voiced it."""
+        st, mid = self.state, plan.addresses_misconception
+        last = max((m.id for m in st.messages if m.plan is not None and m.plan.misconception_id == mid
+                    and m.speaker != sid), default=-1)
+        n = sum(1 for m in st.messages[last + 1:] if m.speaker == sid and m.plan is not None
+                and m.plan.act == "press" and m.plan.addresses_misconception == mid)
+        return n >= 2
+
     def _open_question_pending(self, sid: str) -> bool:
         """The last student line is a classmate's open question (qual / oq / como / ... ou ...?)."""
         from .. import lang
@@ -792,7 +819,7 @@ class Simulation:
         for m in st.student_msgs()[-5:]:
             if m.plan is None:
                 continue
-            if (wide and (m.plan.opener or m.plan.act == "off_task" or self._empty_prompt(m.plan))) or (
+            if (wide and (m.plan.opener or m.plan.act == "off_task")) or (
                     not m.plan.opener and (
                     self.planner.is_content_free_plan(m.plan) or realism.content_free_text(m.text, self.task))):
                 n += 1

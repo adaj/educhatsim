@@ -302,7 +302,9 @@ class ContentPlanner:
                 return self._downgrade(st, s, plan, rng)
         if raw_claim_key(plan) is not None and plan.claim != "misconception":
             n = len(own_statements(task, st, s.id, plan))
-            if n >= 1 and plan.addresses_misconception and plan.act in ("disagree", "explain"):
+            if n >= 1 and plan.addresses_misconception and plan.act in ("disagree", "explain") \
+                    and not (plan.pushback and n == 1 and plan.claim == "fact"):
+                # (0.7.0: a refuting fact said before the belief was voiced may be brought back once against it)
                 # challenging a misconception never re-states a claim or fact the student already made
                 # (back-references still recite the content): a press for reasoning instead
                 return ContentPlan(act="press", kc=plan.kc, anchor_turn=plan.anchor_turn,
@@ -746,7 +748,11 @@ class ContentPlanner:
         if spec.counterexample and not any(x.speaker == s.id and x.plan is not None and x.plan.family == "counterexample"
                                            and x.plan.addresses_misconception == mid for x in st.messages):
             options.append(("counterexample", 1.0))
-        if not (m.plan.pushback or m.plan.rationale):     # a push-back already gave its reason: no "mas pq?"
+        n_press = sum(1 for x in st.messages[m.id + 1:] if x.speaker == s.id and x.plan is not None
+                      and x.plan.act == "press" and x.plan.addresses_misconception == mid)
+        if n_press >= 2:
+            pass              # (0.7.0) at most 2 "mas pq?" per belief voicing: a third reads as nagging (review)
+        elif not (m.plan.pushback or m.plan.rationale):     # a push-back already gave its reason: no "mas pq?"
             options.append(("press_for_reasoning", 1.5 if prefer == "press" else 0.7))
         if not options:
             return None
