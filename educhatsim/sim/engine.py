@@ -132,10 +132,9 @@ class Simulation:
                 st.ended_reason = "time_cap"
             st.t = min(max(st.t, t if t is not None else st.t), stop)
             return
-        if planned.forced and self._idle_wait():
-            # (0.7.0) the drafted step only waits for its dwell and a nudge already went unanswered: no second
-            # "bora, falta pouco" -- the chat stays quiet until the dwell is over, then the silence cap applies
-            # again (re-planning at the same moment instead re-forced the same turn forever)
+        if self._idle_wait():
+            # (0.7.0) the drafted and okayed step only waits for its dwell: the chat stays quiet until it is over
+            # (re-planning at the same moment instead re-forced the same turn forever)
             dwell_end = st.step_started_t + self.cfg.step_dwell_s(len(self.task.steps))
             nt = min(max(dwell_end, t) + 1.0, stop)
             st.t = max(st.t, nt - 1.0)
@@ -761,9 +760,10 @@ class Simulation:
         return bool(plan.act in ("agree", "backchannel") or plan.revoice or agree_re.match(fold_text(text)))
 
     def _idle_wait(self) -> bool:
-        """0.7.0: the current activity's answer was drafted and okayed, a nudge already went unanswered since, and
-        the step is only waiting for its dwell time: the silence cap does not force more empty prompts (the
-        empty tails before the closing the review found). Once the dwell is over the cap applies again."""
+        """0.7.0: the current activity's answer was drafted and okayed and the step is only waiting for its dwell
+        time: the pair is writing it down, so the chat stays quiet instead of trading empty prompts ("bora, falta
+        pouco", "e ai, oq a gente faz nessa?" -- the empty tails before the closing the review found). Once the
+        dwell is over the turns resume."""
         st = self.state
         if st.task_complete or st.closing is not None:
             return False
@@ -773,7 +773,7 @@ class Simulation:
         agreed = next((i for i, m in enumerate(since) if m.plan is not None and m.plan.draft == "agree"), None)
         if agreed is None or not self.updater.content_ready(st, self.task.steps[st.step_idx].id):
             return False
-        return any(m.plan is not None and (m.plan.nudge or m.plan.step_q) for m in since[agreed + 1:])
+        return True
 
     @staticmethod
     def _empty_prompt(plan) -> bool:
