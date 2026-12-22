@@ -150,6 +150,18 @@ collection.
   f_denature), and even the relaxed n = 2 rule excludes a misconception refuted by the holder's own card.
   Every one of 50 dyad seeds still gets a misconception (m_swallow_only or m_enzyme_used_up).
 
+### Population: undergraduates (2026-12-22)
+
+The pilot (WoZ) participants and the validation study's participants are undergraduates, so the simulated
+students are too. The pt-BR and English style guides now describe an undergraduate in a casual online chat
+(same register: abbreviations, "kkkk", lowercase, terse, unsure) instead of a middle/high-school teen; the
+taskspec guidance says "how an undergraduate would say the fact". Off-task lines with school-age content
+(mother picking them up, math homework, recess/canteen, uniform day, teacher taking a phone) were replaced by
+undergraduate ones (RU/dining hall, campus bus, another course's problem set or exam, an all-nighter); topic
+keys are unchanged. The prompt-leak guard also catches "como universitário" / "as a college student would".
+`tests/test_population_070.py` asserts no school-age markers in the style guides and topic banks. Template
+structural stats per size are unchanged within noise (n=2 gap median 20.1 s, p90 83 s; n=3/4 in band as before).
+
 ## 0.6.0 (2026-12-05): renamed to EduChatSim
 
 The package formerly called `collabsim` is now `educhatsim` (import `educhatsim`, CLI
