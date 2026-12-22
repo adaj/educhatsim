@@ -27,7 +27,7 @@ PATTERNS = {
     "task_ids": re.compile(r"\b(kc|f|m)_[a-z]{3,}\b"),
     "instruction_phrase": re.compile(r"\b(in your own (casual )?words|no content of your own|do not repeat|"
                                      r"do not announce|very short follow-up|refer back to it briefly|"
-                                     r"you could start with|without stating any answer|as a teen would)\b", re.I),
+                                     r"you could start with|without stating any answer|as a teen would|as a college student would|as an undergrad\w*)\b", re.I),
     "example_marker": re.compile(r"\(e\.g\.|\be\.g\.,?\s*'|<name>|\{name\}|\{peer\}", re.I),
     # 0.5.2: second-person directives addressed to the WRITER of the line (never something a student
     # types to classmates): "you believe this and say it as your own opinion: ...", "the idea you use"

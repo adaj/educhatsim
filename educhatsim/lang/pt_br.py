@@ -133,24 +133,24 @@ def normalize_chat(text: str, rng) -> str:
 # ------------------------------------------------------------------ off-task topics (same ids as sim/offtask.py)
 TOPICS: dict[str, tuple[str, list[str]]] = {
     "snack": ("comida / fome / um lanche", ["minha barriga ta roncando", "quero um pastel agora", 
-        "to morrendo de fome", "alguem mais com fome", "trouxe salgadinho mas n posso comer aqui kkk",
+        "to morrendo de fome", "alguem mais com fome", "o RU hj vai ser oq",
         "oq vcs vao comer no almoço", "preciso de comida urgente"]),
     "game_last_night": ("um jogo de futebol de ontem", ["o gol de ontem foi lindo", "nem acredito no resultado de ontem", 
         "alguem viu o jogo ontem", "aquele jogo ontem foi loucura",
         "mano o juiz ontem foi mt ruim", "fiquei acordado vendo o jogo kkk",
         "perdemos de novo ontem affs"]),
     "videogame": ("um videogame que jogam", ["perdi minha sequencia ontem", "baixei um jogo novo ontem", 
-        "alguem jogando a temporada nova", "subi pro diamante ontem", "quem quer jogar depois da aula",
+        "alguem jogando a temporada nova", "subi pro diamante ontem", "quem quer jogar mais tarde",
         "meu controle quebrou kkk", "essa atualizacao estragou o jogo"]),
     "music": ("música / uma música / fone", ["descobri uma banda boa", "minha playlist ta repetindo tudo", 
         "to com uma musica na cabeça", "quem mais escuta musica fazendo isso",
         "meu fone descarregou", "esse album novo ta mt bom", "alguem coloca uma musica kkk"]),
-    "weekend": ("planos pro fim de semana", ["sabado vou na casa da minha vó", "fds vai chover ne", 
+    "weekend": ("planos pro fim de semana", ["sabado tem churrasco do pessoal do curso", "fds vai chover ne", 
         "oq vcs vao fazer no fds", "nao vejo a hora de chegar sabado", "fds chega logo pfv",
         "alguem vai na festa", "vou so dormir o fds todo"]),
     "tired": ("cansaço / sono", ["meus olhos tao fechando", "acordei atrasado hj", 
         "to com mt sono", "dormi tipo 4 horas", "nao to aguentando de sono", "preciso de um cochilo",
-        "pq essa aula é tao cedo"]),
+        "virei a noite fazendo trabalho"]),
     "bored": ("tédio / a aula demorando", ["o tempo nao passa", "to quase dormindo aqui", 
         "isso ta demorando demais", "quem mais ta entediado", "quanto tempo falta",
         "ja ta acabando?", "essa aula ta durando uma eternidade hj"]),
@@ -159,26 +159,26 @@ TOPICS: dict[str, tuple[str, list[str]]] = {
         "minha tela apagou do nada", "ta travando pra vcs tbm?"]),
     "phone": ("o celular / bateria / carregador", ["meu celular ta quente demais", "a tela do meu celular rachou", 
         "meu celular ta com 3 por cento", "esqueci meu carregador", "alguem tem carregador",
-        "meu celular nao para de vibrar kkk", "o professor pegou meu celular semana passada"]),
+        "meu celular nao para de vibrar kkk", "meu celular ta caindo aos pedaços kkk"]),
     "pet": ("um bicho de estimação", ["meu gato deitou no teclado kkk", "meu cachorro ta latindo pro carteiro", 
-        "meu cachorro comeu meu caderno serio", "minha gata ta mt chata ultimamente", "quero um cachorrinho",
+        "meu cachorro comeu meu fone serio", "minha gata ta mt chata ultimamente", "quero um cachorrinho",
         "meu cachorro latiu a noite toda", "a gente pegou um gatinho novo"]),
     "weather": ("o tempo / clima", ["ta abafado demais hj", "parece que vai chover", 
         "ta mt calor aqui", "ta chovendo la fora?", "odeio esse frio", "ta um sol hj",
         "o ar condicionado ta forte demais"]),
-    "homework_other": ("dever de outra matéria", ["ainda nao fiz o trabalho de geografia", "a lista de fisica ta enorme", 
-        "alguem fez o dever de mat", "tem prova amanha ne", "nao estudei pra historia",
-        "a redação é pra hj?", "esqueci o outro dever"]),
-    "teacher": ("o professor / a sala", [
+    "homework_other": ("trabalho / prova de outra disciplina", ["ainda nao fiz o trabalho de calculo", "a lista de fisica ta enorme", 
+        "alguem fez a lista de algoritmos", "tem prova sexta ne", "nao estudei nada pra prova de estatistica",
+        "o relatorio é pra hj?", "esqueci de entregar o outro trabalho"]),
+    "teacher": ("o professor / o laboratório", [
         "o professor ta olhando pra gente kkk", "o professor vai voltar?", "pq ta tao barulhento aqui",
-        "tem gente gritando na sala do lado", "a professora ta no celular kkk"]),
+        "tem gente gritando no lab do lado", "o monitor ta no celular kkk"]),
     "series": ("uma série ou vídeo", ["comecei uma serie nova ontem", "o ultimo episodio me deixou bolado", 
         "vcs viram o episodio novo", "sem spoiler pfv", "essa serie é mt boa",
         "maratonei a temporada toda", "o final foi mt ruim"]),
     "laugh": ("rindo de algo bobo", ["kkkkkkkk nao aguento", "ri sozinho aqui", 
         "kkkkkkkkk", "kkkkk para", "to chorando kkk", "pq isso é tao engraçado", "kkkkkk"]),
-    "home": ("ir pra casa / depois da aula", ["hj vou direto pra cama", "minha mae vai me buscar mais tarde", 
-        "bora pra casa", "que horas acaba a aula", "quero ir pra casa", "o onibus ta atrasado hj?",
+    "home": ("ir pra casa / depois da aula", ["hj vou direto pra cama", "vou pegar o circular depois", 
+        "bora pra casa", "que horas acaba a aula", "quero ir pra casa", "o onibus pra UFRN ta atrasado hj?",
         "quem vai a pé pra casa depois"]),
     "birthday": ("um aniversário (o seu ou de alguém da sua família, nunca de um colega do chat)", ["o aniversario da minha irma é sabado", "vai ter bolo la em casa hj", 
         "hj é aniversario do meu primo", "tem bolo em casa kkk",
@@ -186,11 +186,11 @@ TOPICS: dict[str, tuple[str, list[str]]] = {
     "football_team": ("o time do coração", ["meu time ta jogando mal demais", "domingo tem classico", 
         "meu time vai ganhar o campeonato", "vcs torcem pra quem", "a gente joga amanha",
         "aquela contratação foi loucura", "melhor time do brasil kkk"]),
-    "recess": ("o intervalo / recreio", [
-        "ja é o intervalo?", "nao vejo a hora do intervalo", "quem vai na cantina",
-        "bora jogar no intervalo", "quanto tempo é o intervalo hj"]),
+    "recess": ("a pausa / o RU", [
+        "ja da pra fazer uma pausa?", "nao vejo a hora de ir pro RU", "quem vai no bandejão depois",
+        "bora tomar um cafe depois", "a fila do RU hj vai ta enorme"]),
     "clothes": ("tênis / roupa", ["meu casaco novo é mt confortavel", "minha meia ta furada kkk", 
-        "comprei um tenis novo", "meu tenis ta encharcado", "amei esse moletom", "dia de uniforme affs",
+        "comprei um tenis novo", "meu tenis ta encharcado", "amei esse moletom", "lavei tudo e nada secou affs",
         "esqueci meu casaco"]),
     "social_media": ("um post / trend das redes", ["vi um meme mt bom", "esse video ta em todo lugar", 
         "vcs viram aquele video", "essa trend é mt cringe", "postei um negocio kkk",
@@ -258,10 +258,10 @@ PROMPT_LEAK_NOTE = ("LIMPO: seu rascunho anterior tinha texto de instrução ou 
                  "'diga:'). Escreva SÓ a mensagem de chat, exatamente como o aluno digitaria.")
 
 # ------------------------------------------------------------------ realizer prompt (llm/prompts.py)
-STYLE_GUIDE = """Você escreve UMA mensagem de chat de um(a) estudante do ensino fundamental/médio num chat \
+STYLE_GUIDE = """Você escreve UMA mensagem de chat de um(a) estudante universitário(a) (graduação) num chat \
 em grupo online durante uma atividade de aula, em português do Brasil. Registro: bem informal, curto, \
 minúsculas são normais, sem listas, sem emoji a não ser que seja natural, nunca pareça professor nem IA. \
-Os alunos muitas vezes estão distraídos, secos e inseguros. Escreva como adolescente brasileiro escreve no \
+Os alunos muitas vezes estão distraídos, secos e inseguros. Escreva como universitário brasileiro escreve no \
 chat: abreviações (vc, pq, oq, tbm, n, sla, vdd, mds, blz), muitas vezes sem acento, risada "kkkk", erros de \
 digitação de vez em quando.
 
@@ -270,7 +270,7 @@ REGRAS
 - Nunca afirme nada listado em VOCÊ NÃO SABE. Se insistirem, enrole, diga "sla" ou (se tiver uma crença \
 sobre isso) diga sua crença.
 - Se VOCÊ ACREDITA listar uma crença e o conteúdo pedir para afirmá-la ou defendê-la, defenda com naturalidade.
-- Quando mencionar algo do seu material, fale como adolescente no chat ("aqui diz...", "li que...", \
+- Quando mencionar algo do seu material, fale como universitário no chat ("aqui diz...", "li que...", \
 "aparentemente...", ou só a afirmação). Não fale "card": diga "material" ou nada. Nunca anuncie \
 formalmente nem coloque rótulo.
 - Só português do Brasil: risada é "kkkk" (ou "kkkkkk"); nunca "lol", "haha", "lmao" nem gíria em inglês.
@@ -431,7 +431,7 @@ PROMPT_LEAK_LABEL_WORDS = (r"pergunte(?: ao grupo| pra todos| pra eles| pro grup
 PROMPT_LEAK_HEADERS = (r"DIGA ESTE CONTE[UÚ]DO|DIGA DE OUTRO JEITO|TAMANHO_ALVO|VOC[EÊ] SABE|VOC[EÊ] ACREDITA|"
                     r"VOC[EÊ] N[AÃ]O SABE|VOC[EÊ] [EÉ]|HUMOR|[UÚ]LTIMAS MENSAGENS|ESTRITO|LIMPO|ATO|DITO POR OUTROS")
 PROMPT_LEAK_PHRASES = (r"com suas (pr[oó]prias )?palavras|sem conte[uú]do seu|n[aã]o repita|n[aã]o anuncie|"
-                    r"bem curto e|como adolescente|voc[eê] pode come[cç]ar com|sem dizer nenhuma resposta")
+                    r"bem curto e|como adolescente|como universit[aá]rio|voc[eê] pode come[cç]ar com|sem dizer nenhuma resposta")
 # 0.5.2: second-person directives addressed to the WRITER of the line (matched on accent-folded text):
 # "voce acredita nisso e fala como opiniao sua: ...", "diga que ...", "escreva so a pergunta", "a ideia: ..."
 PROMPT_LEAK_DIRECTIVES = (

@@ -177,7 +177,7 @@ SCHEMA_GUIDE = """TaskSpec JSON schema (all ids lowercase snake_case; every list
 Rules the simulator checks in code:
 - keyphrases are short lowercase markers (2-4 words) of the answer content; EVERY fact's "chat" lines must
   contain one of that fact's keyphrases verbatim; keyphrases must NOT appear in title/prompt/steps.
-- "chat" lines are how a teenager would say the fact in a chat (casual, lowercase); "ask" is how a student
+- "chat" lines are how an undergraduate would say the fact in a chat (casual, lowercase); "ask" is how a student
   WITHOUT the fact would ask about it (a question that does not give the answer away).
 - correct_claims are chat-register correct statements of the KC; wrong_answer_template lines voice the
   misconception in chat register; counterexample lines are chat-register challenges to it.
