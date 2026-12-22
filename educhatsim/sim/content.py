@@ -405,6 +405,37 @@ def _dedupe_credits(task: Task, text: str) -> tuple[str, bool]:
     return out, True
 
 
+def strip_self_vocative(text: str, own_name: str | None) -> tuple[str, bool]:
+    """0.7.0 (Haiku review): a student never addresses themselves by name ("verdade, assim caio, ..." typed
+    by Caio). Drops the speaker's own first name where it stands as an address (with its commas)."""
+    if not own_name:
+        return text, False
+    first = own_name.split()[0]
+    from ..models.task import fold
+    rx = _re.compile(rf"(^|[\s,;:!?.]){_re.escape(fold(first))}(?=$|[\s,;:!?.])")
+    if not rx.search(fold(text)):
+        return text, False
+    # work on the original text through folded offsets (same length: fold keeps one char per char)
+    ft = fold(text)
+    if len(ft) != len(text):
+        out = _re.sub(rf"(?i)(^|[\s,;:!?.]){_re.escape(first)}(?=$|[\s,;:!?.])", r"\1", text)
+    else:
+        out, last = [], 0
+        for m in rx.finditer(ft):
+            out.append(text[last:m.start() + len(m.group(1))])
+            last = m.end()
+        out.append(text[last:])
+        out = "".join(out)
+    out = _re.sub(r"\s*,\s*,", ",", out)
+    out = _re.sub(r"\s+([,.!?])", r"\1", out)
+    out = _re.sub(r"^[\s,;:.]+", "", out)
+    out = _re.sub(r"\s{2,}", " ", out).strip()
+    out = _re.sub(r",\s*$", "", out)
+    if len(out.split()) < 1:
+        return text, False
+    return out, out != text
+
+
 def strip_self_reference(task: Task, st: SessionState, sid: str, plan: ContentPlan, text: str
                          ) -> tuple[str, dict | None]:
     """0.5.1: a TRUE "like i said" / "como eu disse" is kept only when the speaker restates their point

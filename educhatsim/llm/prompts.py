@@ -280,8 +280,8 @@ def say_this_realism(task: Task, plan: ContentPlan, names: dict[str, str]) -> st
     if plan.closing == "propose":
         from ..sim.realizer import idea_lines
         items = "; ".join(idea_lines(task, plan.ideas) if plan.ideas else [k.correct_claims[0] for k in task.kcs])
-        return ("propose the group's final answer, summing up in 1-2 sentences what you concluded in the chat (your "
-                "own words), and ask the others to confirm. What the group concluded: " + items)
+        return ("propose the group's final answer, summing up in one short sentence (at most 20 words, the way a "
+                "student types) what you concluded in the chat, and ask the others to confirm. What the group concluded: " + items)
     if plan.closing == "agree" and plan.brief:
         return f"okay the final answer {to or 'your classmate'} proposed in one or two words"
     if plan.closing == "agree":

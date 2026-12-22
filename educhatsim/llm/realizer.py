@@ -104,6 +104,8 @@ def instruction_payloads(task: Task) -> list[str]:
 LONG_NOTE = ("SHORT: your draft was too long and sounded like the material; write it like a student types "
              "in chat, in your own words, at most {n} words.")
 CONTENT_MAX_WORDS = 25
+CLOSING_MAX_WORDS = 30     # 0.7.0: closing synthesis cap (the prompt asks for <= 20 words; the template one, one short
+#                            point per activity, runs 25-32)
 
 
 def too_long(plan: ContentPlan, text: str, cap: int = CONTENT_MAX_WORDS) -> bool:
@@ -322,6 +324,13 @@ class LLMRealizer:
             if rec is not None:
                 rec.setdefault("too_long", []).append(info)
                 rec["extra_calls"] = rec.get("extra_calls", 0) + 1
+        if plan.closing == "propose" and len(text.split()) > CLOSING_MAX_WORDS:
+            # 0.7.0 (Haiku review): the closing synthesis came out as a 30-40-word summary in 55 of 58 dyads; a
+            # student types a short one: the template synthesis (short paraphrases, one per activity)
+            if rec is not None:
+                rec.setdefault("too_long", []).append({"draft": text, "words": len(text.split()),
+                                                       "cap": CLOSING_MAX_WORDS, "resolution": "template"})
+            text = self.fallback.content(plan, speaker, task, rng, names, st)
         text = strip_card_announcement(text, rng, task)
         return normalize_chat(text, rng, task)
 

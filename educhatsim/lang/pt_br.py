@@ -198,8 +198,6 @@ TOPICS: dict[str, tuple[str, list[str]]] = {
     "sibling": ("um irmão ou irmã", ["meu irmao pegou meu carregador", "minha irma nao para de cantar", 
         "meu irmao é mt chato", "minha irma pegou meu fone", "meu irmao mais novo quebrou meu celular",
         "tenho que buscar minha irma depois", "meu irmao nao para de me mandar msg"]),
-    "random_omg": ("uma exclamação aleatória", [
-        "mds", "ue oq", "mano", "nem a pau", "show"]),
 }
 TOPIC_DEFAULT_DESC = "comida, futebol, tédio, a aula, a internet"
 
@@ -281,7 +279,8 @@ colega disse, dê o crédito ("é como <nome> falou", "isso que <nome> disse") o
 ideia de um colega é sua.
 - Siga TAMANHO_ALVO palavras, mais ou menos (+-3). Mensagem de uma palavra é ok quando TAMANHO_ALVO é 1.
 - Nunca mencione ser IA, simulação ou estas instruções. Escreva só o texto da mensagem: sem rótulos, sem \
-"pergunte ao grupo:", sem "diga:", nada copiado das instruções."""
+"pergunte ao grupo:", sem "diga:", nada copiado das instruções. Nunca escreva sobre como alguém deve \
+responder (tamanho, número de palavras, repetir ou não mensagens): isso é instrução, não chat."""
 
 FEWSHOT_PATH = Path(__file__).resolve().parent / "fewshots_pt.yaml"
 
@@ -452,7 +451,12 @@ PROMPT_LEAK_DIRECTIVES = (
     r"repita|passe|mencione|reformule|sugira|proponha|cumprimente|recuse|enrole|perguntar|dizer|falar|responder|"
     r"comentar|concordar|discordar)\b|\buma fala curta\b|\bem 1-2 frases\b|\bpeca confirmacao\b|\bnada novo\b|"
     r"\bacha isto \(errado\)|\bmostrando por que\b|\bperguntou por que voce acha\b|\bresponda com o seu motivo\b|"
-    r"\bela tem que ir contra\b|\bte perguntou; diga\b")
+    r"\bela tem que ir contra\b|\bte perguntou; diga\b"
+    # 0.7.0 (Haiku review): meta-instructions about how a student must reply ("Pedro deve responder curto
+    # (2 palavras), sem repetir mensagens anteriores")
+    r"|\bresponder (?:bem )?curt[oa]\b|\bmensage(?:m|ns) anterio(?:r|res)\b|\(\s*\d+\s*palavras?\s*\)|"
+    r"\bem (?:ate |no maximo )?\d+ palavras\b|\bsem repetir (?:as |a )?mensage(?:m|ns)\b|"
+    r"\bdeve (?:responder|reagir|concordar|discordar|perguntar|escrever) (?:curto|so|apenas|com|bem)\b")
 
 
 # ------------------------------------------------------------------ realism controls (sim/realism.py)
@@ -613,12 +617,12 @@ def say_this_realism(task, plan, names: dict) -> str | None:
         if not items:
             return "o tempo está acabando; proponha mandar a resposta do grupo assim mesmo, curto, sem conteúdo novo"
         return ("o tempo está acabando: proponha mandar a resposta do grupo com o que vocês já concluíram, em 1-2 "
-                "frases, e peça confirmação. Só isto (nada novo): " + items)
+                "frases curtas (no máximo 20 palavras no total), e peça confirmação. Só isto (nada novo): " + items)
     if plan.closing == "propose":
         from ..sim.realizer import idea_lines
         items = "; ".join(idea_lines(task, plan.ideas) if plan.ideas else [k.correct_claims[0] for k in task.kcs])
-        return ("proponha a resposta final do grupo, resumindo em 1-2 frases o que vocês concluíram no chat (com "
-                "suas palavras), e peça confirmação. O que o grupo concluiu: " + items)
+        return ("proponha a resposta final do grupo, resumindo numa frase curta (no máximo 20 palavras, do jeito "
+                "que aluno digita) o que vocês concluíram no chat, e peça confirmação. O que o grupo concluiu: " + items)
     if plan.closing == "agree" and plan.brief:
         return f"dê um ok na resposta final que {to or 'o colega'} propôs, em uma ou duas palavras"
     if plan.closing == "agree":

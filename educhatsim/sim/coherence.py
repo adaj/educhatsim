@@ -171,3 +171,36 @@ def coherence_issue(task, st, sid: str, plan, text: str) -> dict | None:
         if mine & theirs:
             return {"reason": "disagree_restating", "hits": sorted(mine & theirs)}
     return None
+
+
+CLAIM_ACTS = ("on_task_claim", "explain", "disagree")
+
+
+def content_issue(task, plan, text: str) -> dict | None:
+    """0.7.0 (Haiku review): the wording of a fact / correct-claim line must carry what the plan says.
+    (a) It never asserts a belief of the same KC ("acho que a enzima se gasta tipo bateria" worded for the
+        fact that enzymes are not used up), unless the line also states the refutation or is a counterexample;
+    (b) a fact line carries some of its fact (a keyphrase or a content word of the fact): a line that only
+        hints at it ("tipo, é isso ai") is not a fact turn. The updater reads the plan, so a wording that
+        drops or flips the fact would make the record lie."""
+    if plan is None or plan.claim not in ("fact", "correct") or plan.act not in CLAIM_ACTS:
+        return None
+    if plan.closing is not None or plan.draft is not None or plan.concedes or plan.split_tail \
+            or plan.family == "counterexample" or plan.revoice:
+        return None
+    kcs = {plan.kc} | {task.fact(f).kc for f in plan.fact_ids if f in {x.id for x in task.facts}}
+    kcs.discard(None)
+    for m in task.misconceptions:
+        if m.kc not in kcs:
+            continue
+        h = belief_hits(task, m.id, text)
+        if h and not refutation_hits(task, m.id, text):
+            return {"reason": "claim_asserts_misconception", "misconception": m.id, "hits": h}
+    if plan.claim == "fact" and plan.fact_ids:
+        from .content import _match, content_words, item_content
+        if set(task.facts_mentioned(text)) & set(plan.fact_ids):
+            return None
+        words = content_words(text, task.language)
+        if not any(_match(item_content(task, f), words) for f in plan.fact_ids):
+            return {"reason": "fact_missing", "facts": list(plan.fact_ids)}
+    return None

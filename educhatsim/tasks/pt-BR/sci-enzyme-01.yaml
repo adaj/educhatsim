@@ -126,7 +126,8 @@ misconceptions:
       - "a enzima vai se gastando quando transforma o amido em açucar"
       - "acho que a saliva acaba entao para depois de um tempo"
     flip_by: [evidence_from_material, counterexample, peer_explanation]
-    counterexample: ["mas se ela acabasse o biscoito ia parar de ficar mais doce e nao para"]
+    # 0.7.0: "a amilase" instead of "ela" (the model read "se vc acabasse o biscoito")
+    counterexample: ["mas se a amilase acabasse, o biscoito ia parar de ficar mais doce, e nao para"]
     keyphrases: ["se gasta", "vai se gastando", "se gastando", "gastando", "combustivel", "e consumida", "sao consumidas", "sendo consumid", "saliva acaba", "enzima acaba", "vai acabando"]
     refuting_claims: [1]
     because: ["pq quanto mais usa mais gasta, tipo gasolina", "pq a saliva vai acabando, por isso a boca fica seca"]

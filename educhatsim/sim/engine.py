@@ -18,7 +18,7 @@ from ..models.message import ContentPlan, Message
 from ..models.rng import RNG, RNGBank, derive_seed
 from ..models.session import OpenAddress, SessionState
 from ..models.task import Task, load_task
-from . import conflict, realism
+from . import coherence, conflict, realism
 from .config import SimConfig
 from .group import generate_group
 from .learning import LearningParams
@@ -328,6 +328,9 @@ class Simulation:
         self._last_typo = None
         text = self._maybe_split(plan, sid, text)
         self._maybe_typo_fix(plan, sid, text, typo)
+        if len(text) >= self.cfg.typing_min_chars and st.messages and self.cfg.typing_cps > 0:
+            # (0.7.0) typing time: a long line is not sent faster than typing_cps after the previous message
+            st.t = min(max(st.t, st.messages[-1].t + len(text) / self.cfg.typing_cps), max(st.t, self.stop_t))
         msg = Message(id=len(st.messages), t=st.t, speaker=sid, kind="student", text=text,
                       addressee=plan.addressee, plan=plan)
         st.messages.append(msg)
@@ -685,6 +688,16 @@ class Simulation:
                     st.slippage_log.append({"type": "belief_guard", "msg": len(st.messages), "speaker": sid,
                                             "draft": text, "misconceptions": voiced, "final": new})
                     text = new
+        ci = coherence.content_issue(self.task, plan, text)
+        if ci is not None:
+            # (0.7.0, Haiku review) the wording dropped or flipped the planned fact / claim: the template
+            # wording of the same plan (the updater reads the plan, so the line must say it)
+            new = TemplateRealizer().realize(plan, s, self.task, rng, self.names, st=st)
+            st.slippage_log.append({"type": "content_guard", "msg": len(st.messages), "speaker": sid,
+                                    **ci, "draft": text, "final": new})
+            if rec is not None:
+                rec["content_guard"] = {**ci, "draft": text}
+            text = new
         text = self._coherence_guard(plan, sid, text, rec)
         text, fr = realism.cap_framing(text, st, self.task, self.cfg, rng)
         if fr:
@@ -698,6 +711,12 @@ class Simulation:
             st.slippage_log.append({"type": "attribution_guard", "msg": len(st.messages), "speaker": sid, **fix})
             if rec is not None:
                 rec["attribution_fix"] = fix
+        from .content import strip_self_vocative
+        sv, changed = strip_self_vocative(text, self.names.get(sid))
+        if changed:   # (0.7.0) nobody addresses themselves by name
+            st.slippage_log.append({"type": "self_vocative_guard", "msg": len(st.messages), "speaker": sid,
+                                    "draft": text, "final": sv})
+            text = sv
         if hasattr(self.realizer, "leaked_facts"):  # no final line carries a true leak
             leak = self.realizer.leaked_facts(self.task, s, plan, text, st)
             if leak:
@@ -945,6 +964,9 @@ class Simulation:
         st = self.state
         st.t += delay
         st.pending_contribution = None   # planned before this message: dropped (as for an external message)
+        if len(text) >= self.cfg.typing_min_chars and st.messages and self.cfg.typing_cps > 0:
+            # (0.7.0) typing time: a long line is not sent faster than typing_cps after the previous message
+            st.t = min(max(st.t, st.messages[-1].t + len(text) / self.cfg.typing_cps), max(st.t, self.stop_t))
         msg = Message(id=len(st.messages), t=st.t, speaker=sid, kind="student", text=text,
                       addressee=plan.addressee, plan=plan)
         st.messages.append(msg)

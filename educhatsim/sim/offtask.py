@@ -73,8 +73,8 @@ TOPICS: dict[str, tuple[str, list[str]]] = {
     "sibling": ("a sibling", [
         "my brother is so annoying", "my sister took my headphones", "my little brother broke my phone",
         "i have to pick up my sister later", "my brother wont stop texting me"]),
-    "random_omg": ("a random exclamation", [
-        "omg", "wait what", "bruh", "no way", "nice"]),
+    # 0.7.0: the "random exclamation" topic is gone: a topic-less exclamation became a subject of its own
+    # with the model ("eita, que exclamação foi essa do nada")
 }
 
 TOPIC_IDS = list(TOPICS)
@@ -86,7 +86,7 @@ FRESH_TOPIC_MASS = 0.4   # total weight spread over bank topics not assigned to 
 # ("the game last night" and "my team" are one subject); topics that presuppose a physical classroom
 # are not used in an online chat
 TOPIC_FAMILY = {"game_last_night": "sports", "football_team": "sports", "series": "screen",
-                "social_media": "screen", "bored": "bored", "home": "bored", "laugh": "atom", "random_omg": "atom"}
+                "social_media": "screen", "bored": "bored", "home": "bored", "laugh": "atom"}
 TOPICS_NOT_ONLINE = ("teacher", "recess")
 
 

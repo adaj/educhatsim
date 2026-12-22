@@ -64,6 +64,14 @@ PT_PATTERNS = {
 }
 
 
+# 0.7.0: "<Nome> deve responder curto ..." / "<Name> should reply ..." (a capitalized name + a reply directive)
+NAMED_DIRECTIVE_RE = re.compile(r"\b[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+ (?:deve|precisa|tem que|should|must|needs to) "
+                                r"(?:responder|reagir|dizer|falar|escrever|perguntar|mandar|reply|respond|answer|say|"
+                                r"write|ask)\b")
+META_EN_RE = re.compile(r"\(\s*\d+\s*words?\s*\)|\bprevious messages\b|\breply (?:very )?short(?:ly)?\b|"
+                        r"\bin (?:at most |under )?\d+ words\b", re.I)
+
+
 def _folded(text: str) -> str:
     from ..models.task import fold
     return fold(text)
@@ -79,14 +87,29 @@ def hits(text: str, names: dict[str, str] | None = None, speaker: str | None = N
         out.append("instruction_label")
     if names and speaker in names and re.match(rf"^\s*{re.escape(names[speaker])}\s*:", text, re.I):
         out.append("speaker_label")
+    elif names and any(n and re.match(rf"^\s*{re.escape(n)}\s*:", text, re.I) for n in names.values()):
+        out.append("speaker_label")   # 0.7.0: "julia: ..." (any chat member's name as a leading label)
+    # 0.7.0 (Haiku review): a line that talks ABOUT a chat member in the third person as an instruction
+    # ("Pedro deve responder curto ...", "Ana should reply ...") is a meta-instruction, never chat
+    if "named_directive" not in out and NAMED_DIRECTIVE_RE.search(text):
+        out.append("named_directive")
+    elif names and "named_directive" not in out:
+        who = "|".join(re.escape(_folded(n)) for n in names.values() if n)
+        if who and re.search(rf"\b(?:{who}) (?:deve|tem que|precisa) (?:responder|reagir|dizer|falar|escrever|"
+                             rf"perguntar|mandar|concordar|discordar)\b", ft):
+            out.append("named_directive")
+    if "instruction_phrase" not in out and META_EN_RE.search(text):
+        out.append("instruction_phrase")
     return out
 
 
 def strip(text: str, names: dict[str, str] | None = None, speaker: str | None = None) -> str:
     """Last-resort cleanup: drop leading labels / speaker tags and example markers."""
     t = text
-    if names and speaker in names:
-        t = re.sub(rf"^\s*{re.escape(names[speaker])}\s*:\s*", "", t, flags=re.I)
+    if names:
+        for n in names.values():
+            if n:
+                t = re.sub(rf"^\s*{re.escape(n)}\s*:\s*", "", t, flags=re.I)
     for _ in range(3):
         t2 = PT_LEADING_LABEL_RE.sub("", LEADING_LABEL_RE.sub("", t))
         if t2 == t:

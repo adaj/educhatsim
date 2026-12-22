@@ -245,7 +245,9 @@ def test_r3_concession_follows_a_refuting_move_and_quotes_the_reason():
         p = sim.planner._concede(st, h, "kc_enzyme", sim.rngs["sched"], urgent=True)
         assert p is not None and p.concedes == "m_enzyme_used_up" and p.reason_turn == r.id
         line = TemplateRealizer().content(p, h, ENZ, sim.rngs["realize"], sim.names, st)
-        assert "se ela acabasse o biscoito ia parar de ficar mais doce" in line, line
+        # 0.7.0: a short gist of the reason (at most 7 words), not the classmate's whole line
+        assert "se ela acabasse o biscoito ia parar" in line, line
+        assert "ficar mais doce" not in line, line
         assert realism.near_dup(line, st, sim.names, p) is None          # quoting the reason is allowed
 
 

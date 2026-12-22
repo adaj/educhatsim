@@ -145,6 +145,11 @@ class SimConfig(BaseModel):
     idk_share_cap: float = 0.05         # session share of idk / refusal turns
     idk_per_student_max: int = 2        # idk / refusal turns per student per session
     own_follow_up_min_s: float = 60.0   # 0.7.0: "e ai?" / "alguem?" after one's own question only after this
+    # 0.7.0 (Haiku review): a long message takes time to type. A line of >= typing_min_chars characters is
+    # sent at least len/typing_cps seconds after the previous chat message (reading + typing; the review found
+    # 30+ character lines arriving at > 10 chars/s)
+    typing_min_chars: int = 30
+    typing_cps: float = 7.0
     dyad_backchannel_share_cap: float = 0.07  # 0.7.0: session share of backchannel turns in a dyad (pilot band max .066)
     content_free_share_cap: float = 0.16  # session share of idk / refusal / backchannel / agree / hedge turns
     max_content_free_run: int = 2       # consecutive content-free turns, group-wide

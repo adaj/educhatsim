@@ -364,7 +364,8 @@ class TemplateRealizer:
             return rng.choice(_L(task, "CLOSING_PARTIAL_LEADS", CLOSING_PARTIAL_LEADS)) + join_items(task, items, rng)
         if plan.closing == "propose":
             # 0.5.3: what the group established in the chat (plan.ideas), paraphrased, joined in varied ways
-            items = established_lines(task, plan.ideas, rng) if plan.ideas else [k.correct_claims[0] for k in task.kcs]
+            items = established_lines(task, plan.ideas, rng, short=True) if plan.ideas else \
+                [min(k.correct_claims, key=lambda c: len(c.split())) for k in task.kcs]
             return rng.choice(_L(task, "CLOSING_PROPOSE_LEADS", CLOSING_PROPOSE_LEADS)) + join_items(task, items, rng) \
                 + rng.choice(_L(task, "CLOSING_PROPOSE_TAILS", CLOSING_PROPOSE_TAILS))
         if plan.closing == "agree" and plan.concedes:     # giving in at the very end: the reason, then the okay
@@ -635,6 +636,9 @@ def reason_clause(task: Task, text: str, names: dict | None = None, max_words: i
     words = text.strip().split()
     while words and fold(words[0]).strip(",:") in first:
         words.pop(0)
+    # 0.7.0 (Haiku review): no name inside the quoted reason either ("assim caio, ..." quoted back by Caio
+    # reads as talking to oneself)
+    words = [w for w in words if fold(w).strip(",:;.!?") not in first]
     t = " ".join(words)
     rx = _L(task, "REASON_LEAD_RE", REASON_LEAD_RE)
     for _ in range(6):
@@ -660,6 +664,10 @@ def reason_clause(task: Task, text: str, names: dict | None = None, max_words: i
     return " ".join(ws).rstrip(",")
 
 
+CONCEDE_QUOTE_MAX_WORDS = 7     # 0.7.0: was 16 (a short gist, not the classmate's whole line)
+CONCEDE_MAX_OVERLAP = 0.6       # 0.7.0: share of the quoted line's words a concession may repeat
+
+
 def concede_line(task: Task, plan, rng: RNG, names: dict | None = None, st=None) -> str:
     """A concession that names the reason (0.5.3): the refuting line it answers, quoted briefly; the plain bank
     when there is none to quote."""
@@ -672,7 +680,12 @@ def concede_line(task: Task, plan, rng: RNG, names: dict | None = None, st=None)
         if nxt is not None and nxt.speaker == msgs[ref].speaker and nxt.plan is not None and nxt.plan.split_tail \
                 and not nxt.plan.typo_fix:
             text = text + " " + nxt.text
-        r = reason_clause(task, text, names)
+        r = reason_clause(task, text, names, max_words=CONCEDE_QUOTE_MAX_WORDS)
+        # 0.7.0 (Haiku review): a concession that is mostly the classmate's own sentence reads as a parrot
+        # ("<their line>, faz sentido entao"): quote a short gist only, else the plain bank
+        if r and len(set(fold_text(r).split()) & set(fold_text(text).split())) > CONCEDE_MAX_OVERLAP * \
+                max(1, len(fold_text(text).split())):
+            r = ""
     if len(r.split()) < 3:
         return rng.choice(fresh_forms(_L(task, "CONCEDE_LINES", CONCEDE_LINES), st, cap=1))
     rx_if = _L(task, "REASON_IF_RE", REASON_IF_RE)
@@ -683,7 +696,7 @@ def concede_line(task: Task, plan, rng: RNG, names: dict | None = None, st=None)
     return rng.choice(forms).format(r=r)
 
 
-def established_lines(task: Task, ideas: list[str], rng: RNG, cap: int = 5) -> list[str]:
+def established_lines(task: Task, ideas: list[str], rng: RNG, cap: int = 5, short: bool = False) -> list[str]:
     """One paraphrase per established key idea (0.5.3): a correct claim of the idea or one of its card facts'
     chat phrasings, drawn per session; near-identical items dropped; at most `cap`, every activity's KC kept."""
     out: list[str] = []
@@ -695,6 +708,12 @@ def established_lines(task: Task, ideas: list[str], rng: RNG, cap: int = 5) -> l
         opts = [task.kc(ki.kc).correct_claims[i] for i in ki.claims]
         opts += [_draft_body(rx.sub("", c)) for f in ki.facts for c in task.fact(f).chat]
         opts = [o for o in opts if o and not any(_overlap(o, x) >= 0.6 for x in out)]
+        if short and opts:
+            # 0.7.0: the closing synthesis is short: one point per activity, the shortest paraphrases
+            if ki.kc in kcs:
+                continue
+            n = min(len(o.split()) for o in opts)
+            opts = [o for o in opts if len(o.split()) <= n + 2]
         if opts:
             out.append(rng.choice(opts))
             kcs.append(ki.kc)
