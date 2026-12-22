@@ -59,7 +59,7 @@ class SimConfig(BaseModel):
     # multipliers, calibrated offline (template backend) against the 4-group band; sizes not listed: 1.0.
     # Without them a dyad had gaps ~2x the pilot's (one candidate for the floor, half the group hazard)
     # and half its sessions hit the time cap; groups of 3 were also slow (gap median 28 s).
-    size_gap_factor: dict[int, float] = Field(default_factory=lambda: {2: 0.3, 3: 0.8})
+    size_gap_factor: dict[int, float] = Field(default_factory=lambda: {2: 0.38, 3: 0.8})
     # Dyad silences (0.7.0): a dyad starves for content more often (one partner; fillers gated), so its
     # silence cap is max_silence_s x size_silence_factor (~115 s), broken anywhere in [lo, 1] x cap; but
     # with P = size_long_silence_p a silence may run to long_silence_s (ending anywhere between the
@@ -235,7 +235,7 @@ class SimConfig(BaseModel):
     split_per_student_max: int = 3
     # 0.7.0: "e no seu?" / "vc concorda?" right after one's own content line (planner._elicit_ok), at most this many
     # per student per session; a same-speaker continuation that otherwise had nothing coherent to add
-    elicit_per_student_max: int = 3
+    elicit_per_student_max: int = 5
     # a holder gives in only to a refuting move (fact / claim / counterexample, not a press) addressed to them, to
     # the group or at that belief, within this many student turns; the concession quotes that reason
     concede_window: int = 8
