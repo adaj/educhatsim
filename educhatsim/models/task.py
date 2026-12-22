@@ -37,6 +37,8 @@ class KC(BaseModel):
     name: str
     correct_claims: list[str] = Field(min_length=1, description="chat-register correct statements")
     keyphrases: list[str] = Field(default_factory=list, description="lowercase answer-content markers (leak detection)")
+    gist: list[str] = Field(default_factory=list, description="0.7.0: a few-word chat gist of the KC, for the "
+                            "closing synthesis (one short point per activity)")
 
 
 class Fact(BaseModel):

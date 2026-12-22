@@ -358,14 +358,14 @@ class TemplateRealizer:
         from . import realism
         F = _L(task, "FILLER", FILLER)
         if plan.closing == "propose" and plan.partial:
-            items = established_lines(task, plan.ideas, rng)
+            items = established_lines(task, plan.ideas, rng, short=True)
             if not items:
                 return rng.choice(_L(task, "CLOSING_PARTIAL_EMPTY", CLOSING_PARTIAL_EMPTY))
             return rng.choice(_L(task, "CLOSING_PARTIAL_LEADS", CLOSING_PARTIAL_LEADS)) + join_items(task, items, rng)
         if plan.closing == "propose":
             # 0.5.3: what the group established in the chat (plan.ideas), paraphrased, joined in varied ways
             items = established_lines(task, plan.ideas, rng, short=True) if plan.ideas else \
-                [min(k.correct_claims, key=lambda c: len(c.split())) for k in task.kcs]
+                [rng.choice(k.gist) if k.gist else min(k.correct_claims, key=lambda c: len(c.split())) for k in task.kcs]
             return rng.choice(_L(task, "CLOSING_PROPOSE_LEADS", CLOSING_PROPOSE_LEADS)) + join_items(task, items, rng) \
                 + rng.choice(_L(task, "CLOSING_PROPOSE_TAILS", CLOSING_PROPOSE_TAILS))
         if plan.closing == "agree" and plan.concedes:     # giving in at the very end: the reason, then the okay
@@ -712,6 +712,8 @@ def established_lines(task: Task, ideas: list[str], rng: RNG, cap: int = 5, shor
             # 0.7.0: the closing synthesis is short: one point per activity, the shortest paraphrases
             if ki.kc in kcs:
                 continue
+            if task.kc(ki.kc).gist:     # a few-word gist of the activity (task file), else the shortest paraphrases
+                opts = list(task.kc(ki.kc).gist)
             n = min(len(o.split()) for o in opts)
             opts = [o for o in opts if len(o.split()) <= n + 2]
         if opts:

@@ -25,18 +25,21 @@ kcs:
     correct_claims:
       - "15 é 3 vezes 5 entao precisa de 2 vezes 5 = 10 copos de concentrado"
       - "a agua foi x5 entao o concentrado vai x5 tbm, 10 copos"
+    gist: ["x5 nos dois, 10 copos", "10 copos de concentrado"]
   - id: kc_partwhole
     name: "Distinguir parte-parte de parte-todo"
     keyphrases: ["2/5", "2 de 5", "o todo é 5", "5 partes", "parte sobre", "pra achar o todo"]
     correct_claims:
       - "2 pra 3 é parte com parte, o todo é 5 entao é 2/5 de concentrado"
       - "sao 2 de 5 copos no total entao 2/5"
+    gist: ["o todo é 5 entao 2/5", "2 de 5 copos, 2/5"]
   - id: kc_compare
     name: "Comparar razões numa base comum (taxa unitária / fração)"
     keyphrases: ["0,4", "0.4", "0,375", "0.375", "por copo", "base comum", "mesma base"]
     correct_claims:
       - "A é 2/5 = 0,4 e B é 3/8 = 0,375 entao A é mais forte"
       - "por copo de agua A tem 0,67 de concentrado e B 0,6, A tem mais gosto de limao"
+    gist: ["A 0,4 e B 0,375, A mais forte", "A é mais forte, 0,4 contra 0,375"]
 facts:
   - id: f_multiply
     kc: kc_scale

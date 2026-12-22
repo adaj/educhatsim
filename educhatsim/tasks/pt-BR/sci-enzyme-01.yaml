@@ -27,18 +27,21 @@ kcs:
     correct_claims:
       - "mastigar deixa os pedaços menores, ai tem mais superficie pras enzimas agirem"
       - "pedaço pequeno tem mais area de superficie entao a digestao é mais rapida"
+    gist: ["pedaço menor tem mais superficie", "mastigar aumenta a superficie"]
   - id: kc_enzyme
     name: "Enzimas são catalisadores específicos que não se gastam"
     keyphrases: ["tem amilase", "amilase na saliva", "amilase da saliva", "amilase quebra", "maltose", "catalisador", "nao se gasta", "nao e consumida", "nao gasta"]
     correct_claims:
       - "a amilase da saliva quebra o amido em açucar, por isso fica doce"
       - "a enzima nao se gasta, a mesma amilase continua quebrando mais amido"
+    gist: ["a amilase quebra o amido em açucar", "a amilase da saliva transforma amido em açucar"]
   - id: kc_temp
     name: "A atividade da enzima tem uma temperatura ótima; quente demais desnatura"
     keyphrases: ["funciona melhor", "temperatura do corpo", "desnatur", "temperatura otima", "melhor temperatura"]
     correct_claims:
       - "37 é mais rapido pq a amilase funciona melhor na temperatura do corpo"
       - "a 80 a enzima desnatura entao ela basicamente para de funcionar"
+    gist: ["37 é melhor, a 80 ela desnatura", "a amilase funciona melhor perto de 37"]
 facts:
   - id: f_surface
     kc: kc_surface

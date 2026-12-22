@@ -23,18 +23,21 @@ kcs:
     correct_claims:
       - "chewing makes smaller pieces so there is more surface for the enzymes to work on"
       - "small pieces have more surface area so digestion is faster"
+    gist: ["smaller pieces have more surface", "chewing adds surface area"]
   - id: kc_enzyme
     name: "Enzymes are specific catalysts that are not used up"
     keyphrases: ["has amylase", "amylase in saliva", "amylase breaks", "maltose", "catalyst", "not used up", "isnt used up", "dont get used up", "not consumed"]
     correct_claims:
       - "amylase in saliva breaks starch into sugar, thats why it gets sweet"
       - "the enzyme isnt used up, the same amylase keeps breaking more starch"
+    gist: ["amylase breaks starch into sugar", "saliva amylase turns starch into sugar"]
   - id: kc_temp
     name: "Enzyme activity has an optimum temperature; too hot denatures it"
     keyphrases: ["works best", "body temp", "denatur", "optimum", "best temp"]
     correct_claims:
       - "37 is faster because amylase works best at body temperature"
       - "at 80 the enzyme gets denatured so it basically stops working"
+    gist: ["37 is best, at 80 it denatures", "amylase works best near 37"]
 facts:
   - id: f_surface
     kc: kc_surface

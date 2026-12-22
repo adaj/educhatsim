@@ -104,8 +104,8 @@ def instruction_payloads(task: Task) -> list[str]:
 LONG_NOTE = ("SHORT: your draft was too long and sounded like the material; write it like a student types "
              "in chat, in your own words, at most {n} words.")
 CONTENT_MAX_WORDS = 25
-CLOSING_MAX_WORDS = 30     # 0.7.0: closing synthesis cap (the prompt asks for <= 20 words; the template one, one short
-#                            point per activity, runs 25-32)
+CLOSING_MAX_WORDS = 30     # 0.7.0: closing synthesis cap (the prompt asks for <= 20 words; the template one, a short
+#                            lead + one few-word gist per activity, runs 23-30, median 26)
 
 
 def too_long(plan: ContentPlan, text: str, cap: int = CONTENT_MAX_WORDS) -> bool:

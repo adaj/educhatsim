@@ -22,18 +22,21 @@ kcs:
     correct_claims:
       - "15 is 3 times 5 so we need 2 times 5 = 10 cups concentrate"
       - "water went x5 so concentrate goes x5 too, 10 cups"
+    gist: ["x5 on both, 10 cups", "10 cups of concentrate"]
   - id: kc_partwhole
     name: "Distinguish part-to-part from part-to-whole"
     keyphrases: ["2/5", "2 out of 5", "whole is 5", "5 parts", "part over", "get the whole"]
     correct_claims:
       - "2 to 3 is part to part, the whole is 5 so its 2/5 concentrate"
       - "its 2 out of 5 cups total so 2/5"
+    gist: ["the whole is 5 so 2/5", "2 out of 5 cups, 2/5"]
   - id: kc_compare
     name: "Compare ratios via a common basis (unit rate / fraction)"
     keyphrases: ["0.4", "0.375", "per cup", "common basis", "same basis"]
     correct_claims:
       - "A is 2/5 = 0.4 and B is 3/8 = 0.375 so A is stronger"
       - "per cup of water A has 0.67 concentrate and B 0.6, A is more lemony"
+    gist: ["A 0.4 vs B 0.375, A stronger", "A is stronger, 0.4 vs 0.375"]
 facts:
   - id: f_multiply
     kc: kc_scale
