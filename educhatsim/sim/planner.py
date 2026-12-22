@@ -303,14 +303,22 @@ class ContentPlanner:
         if raw_claim_key(plan) is not None and plan.claim != "misconception":
             n = len(own_statements(task, st, s.id, plan))
             if n >= 1 and plan.addresses_misconception and plan.act in ("disagree", "explain") \
-                    and not (plan.pushback and n == 1 and plan.claim == "fact"):
+                    and self.presses_spent(st, s.id, plan.addresses_misconception) and not any(
+                        m.speaker == s.id and m.plan is not None and m.plan.restate
+                        and m.plan.addresses_misconception == plan.addresses_misconception for m in st.messages):
+                # (0.7.0) two "mas pq?" already went unanswered: the challenge goes ahead with its content, once,
+                # as a restatement after the dispute
+                plan.restate, plan.pushback = True, True
+            elif n >= 1 and plan.addresses_misconception and plan.act in ("disagree", "explain") \
+                    and not (plan.pushback and plan.restate and n == 1 and plan.claim in ("fact", "correct")):
                 # (0.7.0: a refuting fact said before the belief was voiced may be brought back once against it)
                 # challenging a misconception never re-states a claim or fact the student already made
                 # (back-references still recite the content): a press for reasoning instead
                 return ContentPlan(act="press", kc=plan.kc, anchor_turn=plan.anchor_turn,
                                    addressee=plan.addressee, family="press_for_reasoning",
                                    addresses_misconception=plan.addresses_misconception)
-            if n >= 2 or (n == 1 and not self._direct(st, s, plan)):
+            if (n >= 2 or (n == 1 and not self._direct(st, s, plan))) and not (
+                    plan.restate and plan.pushback and plan.addresses_misconception):
                 return self._other_claim(st, s, plan, rng)
         if plan.claim == "fact" and plan.reference and plan.fact_ids:
             f = plan.fact_ids[0]
@@ -738,9 +746,21 @@ class ContentPlanner:
             own_before = [f for f in facts if f in s.shared_facts and any(
                 x.speaker == s.id and x.plan is not None and f in x.plan.fact_ids and x.id < m.id
                 for x in st.messages)]
+        own_claims = []
+        if not own_before and not claims and self._long_stall(st) and s.kcs[kc].p >= self.th.can_state and not any(
+                x.speaker == s.id and x.plan is not None and x.plan.addresses_misconception == mid and x.plan.restate
+                for x in st.messages):
+            own_claims = [i for i in task.refuting_claims(mid) if any(
+                x.speaker == s.id and x.plan is not None and x.plan.claim == "correct" and x.plan.kc == kc
+                and x.plan.claim_idx == i and x.id < m.id for x in st.messages)]
         options = []
         if own_before:
             options.append(("evidence_from_material", 3.0))
+        if own_claims:
+            # (0.7.0) the speaker's own refutation, made before the holder voiced the belief again: once more
+            return ContentPlan(act="explain", claim="correct", is_correct=True, claim_idx=rng.choice(own_claims),
+                               restate=True, pushback=True, kc=kc, anchor_turn=m.id, addressee=m.speaker,
+                               family="peer_explanation", addresses_misconception=mid)
         if "peer_explanation" in spec.flip_by and claims:
             options.append(("peer_explanation", 3.0))
         if fresh or by_peer:
@@ -763,8 +783,9 @@ class ContentPlanner:
         if fam == "evidence_from_material":
             # a fact already said is only pointed back to ("like ana said ..."), never re-announced
             if not fresh and not by_peer:
-                return ContentPlan(act="disagree", claim="fact", fact_ids=[rng.choice(own_before)], is_correct=True,
-                                   reference=False, pushback=True, **base)
+                # "como eu disse, ..." (own reference after a dispute; the audit's restate)
+                return ContentPlan(act="explain", claim="fact", fact_ids=[rng.choice(own_before)], is_correct=True,
+                                   reference=True, ref_by=s.id, restate=True, pushback=True, **base)
             f = rng.choice(fresh) if fresh else rng.choice(by_peer)
             return ContentPlan(act="disagree", claim="fact", fact_ids=[f], is_correct=True,
                                reference=not fresh, **base)
@@ -1316,10 +1337,9 @@ class ContentPlanner:
                 continue
             prior = self.voicings(st, s.id, mid)
             ref = self.refuting_move(st, s.id, mid, since=prior[0].id)
-            if ref is None and m.active and stalled(st, self.cfg) and (high or self._long_stall(st)):
-                # conflict="high": a group stuck on the belief goes back to the argument made against it.
-                # 0.7.0: any conflict level after a long stall too -- a dyad whose partner already argued it
-                # otherwise sat on the impasse with empty prompts until the time cap (review: math-ratio-01 seeds)
+            if ref is None and high and m.active and stalled(st, self.cfg):
+                # conflict="high": a group stuck on the belief goes back to the argument made against it
+                # (0.7.0: at other levels a long impasse brings a fresh refuting move instead, _progress_move)
                 ref = self.refuting_move(st, s.id, mid, since=prior[0].id, window=10 ** 6)
             if ref is None:
                 continue
@@ -1344,6 +1364,14 @@ class ContentPlanner:
             if high or urgent or stalled(st, self.cfg) or rng.bernoulli(0.5):
                 return self.concession_plan(st, s, mid, ref)
         return None
+
+    @staticmethod
+    def presses_spent(st: SessionState, sid: str, mid: str) -> bool:
+        """0.7.0: `sid` already pressed belief `mid` twice since a classmate last voiced it."""
+        last = max((m.id for m in st.messages if m.plan is not None and m.plan.misconception_id == mid
+                    and m.speaker != sid), default=-1)
+        return sum(1 for m in st.messages[last + 1:] if m.speaker == sid and m.plan is not None
+                   and m.plan.act == "press" and m.plan.addresses_misconception == mid) >= 2
 
     def _long_stall(self, st: SessionState) -> bool:
         """0.7.0: no task progress for twice the stall time."""
@@ -1497,7 +1525,11 @@ class ContentPlanner:
             if ref is not None:
                 return self._carry(plan, self.concession_plan(st, s, mid, ref))
             alt = self._alternative(st, s, kc, rng, exclude=("off_task",))
-            return self._enforce(st, s, kc, self._carry(plan, alt), rng, final=True)
+            alt = self._enforce(st, s, kc, self._carry(plan, alt), rng, final=True)
+            if self.refutes_belief(alt, mid) or (alt.act == "disagree" and alt.addresses_misconception == mid):
+                # (0.7.0) the alternative may itself be a refuting claim: the holder stays unsure instead
+                alt = self._carry(plan, ContentPlan(act="on_task_claim", kc=kc, claim="hedge", unsure=True))
+            return alt
         return plan
 
     def _discuss_slate(self, st: SessionState, s: StudentState, rng: RNG, urgent: bool = False) -> ContentPlan | None:

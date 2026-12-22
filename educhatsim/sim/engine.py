@@ -171,6 +171,11 @@ class Simulation:
                                                   and self._skip_chain <= self.cfg.skip_redraw_max * len(st.roster))):
                 st.t = t
                 nxt = self.scheduler.plan_next(st, t, self.rngs["sched"])
+            if nxt is not None and self._skip_chain >= 40 * max(1, len(st.roster)) and nxt.t <= t:
+                # (0.7.0 guard) the same moment keeps being re-drawn and skipped (a forced turn with nothing
+                # allowed to say): the clock moves on a few seconds
+                st.t = t + 5.0
+                nxt = nxt.model_copy(update={"t": st.t, "forced": False})
             st.planned = nxt
             return
         self._skip_chain = 0
@@ -199,7 +204,9 @@ class Simulation:
         st = self.state
         plan = self.planner.plan(st, sid, self.rngs["sched"], forced=forced)
         if plan is not None and plan.act == "press" and plan.addresses_misconception and self._presses_spent(sid, plan):
-            plan = None             # (0.7.0) a third "mas pq?" at the same belief reads as nagging: quiet instead
+            # (0.7.0) a third "mas pq?" at the same belief reads as nagging: quiet instead (a forced turn nudges)
+            plan = None if not forced else self.planner._finish(
+                ContentPlan(act="question", kc=plan.kc, nudge=True), st.student(sid), self.rngs["sched"], st)
         if plan is not None and getattr(self, "_waiting", False) and plan.act != "off_task":
             plan = None             # (0.7.0) while the okayed answer is written down only side talk goes on
         if plan is None:            # nothing to say: the student stays quiet (logged by the planner)
@@ -749,13 +756,7 @@ class Simulation:
         st.pending_contribution = {"speaker": sid, "plan": tp.model_dump(), "after": True}
 
     def _presses_spent(self, sid: str, plan) -> bool:
-        """0.7.0: `sid` already pressed this belief twice since its holder last voiced it."""
-        st, mid = self.state, plan.addresses_misconception
-        last = max((m.id for m in st.messages if m.plan is not None and m.plan.misconception_id == mid
-                    and m.speaker != sid), default=-1)
-        n = sum(1 for m in st.messages[last + 1:] if m.speaker == sid and m.plan is not None
-                and m.plan.act == "press" and m.plan.addresses_misconception == mid)
-        return n >= 2
+        return self.planner.presses_spent(self.state, sid, plan.addresses_misconception)
 
     def _open_question_pending(self, sid: str) -> bool:
         """The last student line is a classmate's open question (qual / oq / como / ... ou ...?)."""

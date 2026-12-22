@@ -521,7 +521,8 @@ def audit_053(task, transcript: list[dict], n_students: int | None = None, ex=No
         p = P(m)
         sp = m["speaker"]
         is_q = p.get("act") == "question" and not (p.get("follow_up") or p.get("tag") or p.get("nudge")
-                                                    or p.get("step_q") or p.get("step_move"))
+                                                    or p.get("step_q") or p.get("step_move") or p.get("elicit"))
+        # (0.7.0: "e no seu?" right after one's own point asks for the partner's, not for an answer one gave)
         if is_q:
             o["questions"] += 1
             f = p.get("asked_fact")

@@ -363,9 +363,9 @@ def test_D_max_same_intent_per_student_session_le_2(sims):
             if m.plan.intent and not m.plan.answers_intent:   # an answer repeats the question's key
                 assert all(x.plan.intent != m.plan.intent for x in stu[max(0, i - intents.GROUP_WINDOW):i])
         for m in stu:
-            if m.plan.tag or m.plan.nudge or m.plan.step_q or m.plan.draft or m.plan.step_move:
+            if m.plan.tag or m.plan.elicit or m.plan.nudge or m.plan.step_q or m.plan.draft or m.plan.step_move:
                 continue   # 0.5.1 afterthoughts, nudges, the activity question and write-up turns carry no intent
-                #            (0.5.3: nor does "bora pra 2?")
+                #            (0.5.3: nor does "bora pra 2?"; 0.7.0: nor "e no seu?")
             if m.plan.act == "interface" or (m.plan.act == "question" and not m.plan.asked_fact
                                              and not m.plan.follow_up):
                 assert m.plan.intent, (sim.state.session_id, m.text)
