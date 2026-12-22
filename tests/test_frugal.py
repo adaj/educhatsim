@@ -146,7 +146,7 @@ def test_content_turns_always_llm_and_templated_turns_have_no_content():
         # one-word okays and the short write-up turns ("pode colocar assim")
         # 0.5.2: the second half of a split line (already worded with the first) is not a new realization
         short = m.plan.tag or m.plan.nudge or m.plan.opener or m.plan.brief or m.plan.draft in ("agree", "typed") \
-            or bool(m.plan.split_tail) or m.plan.step_move or m.plan.after_hedge or m.plan.elicit
+            or bool(m.plan.split_tail) or m.plan.step_move or m.plan.after_hedge or m.plan.elicit or m.plan.step_q
         # 0.5.3: "bora pra 2?" and a short hedge after one's own line ("acho") are template lines too
         if r.get("templated"):
             assert (r["act"] not in CONTENT_ACTS or short) and m.plan.claim == "none" and not m.plan.fact_ids

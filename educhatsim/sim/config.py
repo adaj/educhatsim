@@ -245,7 +245,7 @@ class SimConfig(BaseModel):
     p_step_move: float = 0.2
     # an off-task remark gets a reply (a short thread) from the next or second-next speaker with this P
     # (0.5.2: .45, next speaker only)
-    p_offtask_reply: float = 0.55
+    p_offtask_reply: float = 0.6
     # a misspelled word is corrected by the same student a few seconds later ("*superficie") with this P
     p_typo_fix: float = 0.85
     # after one's own statement, when no tag question comes: a short hedge that is not a question ("acho", "se eu
