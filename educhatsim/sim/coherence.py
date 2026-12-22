@@ -53,11 +53,15 @@ def _words(text: str) -> list[str]:
     return _WORD.findall(fold(text))
 
 
+CHAT_NEG = {"n": "nao", "nn": "nao", "ñ": "nao"}
+
+
 def phrase_hits(text: str, phrases, negation_aware: bool = True, whole_word: bool = False) -> list[str]:
     """Phrases found in `text` (accent-folded, token-aligned at the start). negation_aware: a hit right
     after a negation word (within 3 tokens) does not count, unless the phrase itself starts with one.
     whole_word: the phrase must also end at a word boundary ("more lemon" does not hit "more lemony")."""
-    low = " " + " ".join(_words(text)) + " "
+    # 0.7.0: chat negation shorthand ("a enzima n se gasta") reads as "nao"
+    low = " " + " ".join(CHAT_NEG.get(w, w) for w in _words(text)) + " "
     out = []
     for p in phrases:
         fp = " ".join(_words(p))

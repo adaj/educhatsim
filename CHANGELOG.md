@@ -161,6 +161,8 @@ undergraduate ones (RU/dining hall, campus bus, another course's problem set or 
 keys are unchanged. The prompt-leak guard also catches "como universitário" / "as a college student would".
 `tests/test_population_070.py` asserts no school-age markers in the style guides and topic banks. Template
 structural stats per size are unchanged within noise (n=2 gap median 20.1 s, p90 83 s; n=3/4 in band as before).
+Phrase matching (`coherence.phrase_hits`) reads chat negation shorthand ("n", "nn", "ñ") as "nao", so
+"a enzima n se gasta" counts as the refutation it states.
 
 ## 0.6.0 (2026-12-05): renamed to EduChatSim
 
