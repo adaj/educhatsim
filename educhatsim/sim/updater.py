@@ -273,12 +273,12 @@ class StateUpdater:
                 st.step_speakers.append(msg.speaker)
             st.last_progress_t = msg.t
             st.last_progress_msg = msg.id
-        elif (len(st.students) == 2 and p.act == "agree" and p.kc is not None and p.kc in gold.kcs
-              and p.is_correct is not False
+        elif (p.act == "agree" and p.kc is not None and p.kc in gold.kcs and p.is_correct is not False
               and not p.misconception_id and msg.speaker not in st.step_speakers):
-            # 0.7.0 (dyads): agreeing while restating the fact ("ah, pedaço menor = mais area? faz sentido entao")
-            # makes the student a step speaker (not a counted claim); without it a dyad whose second
-            # student could only revoice -- vetoed as a near-duplicate -- never reached 2 speakers
+            # 0.7.0 (any group size): agreeing with the KC's content ("ah, pedaço menor = mais area? faz sentido
+            # entao") makes the student a step speaker -- they took part in solving it -- but not a counted
+            # claim. Without it a dyad whose second student could only revoice (vetoed as a near-duplicate)
+            # never reached 2 speakers; the rule is the same for every size (rc3 applied it to dyads only)
             st.step_speakers.append(msg.speaker)
         if new_idea or p.addresses_misconception:
             st.last_progress_msg = msg.id      # stall detection only (last_progress_t keeps its meaning)
@@ -329,12 +329,16 @@ class StateUpdater:
 
     def _content_ready(self, st: SessionState, step_id: str) -> bool:
         gold = self.task.gold_for(step_id)
-        # 0.7.0: a dyad needs at most 2 counted claims per KC. With 3, and own-repeats and near-duplicate
+        # 0.7.0: at most as many counted claims per KC as the group has members (a dyad: 2). With 3, and own-repeats and near-duplicate
         # revoicings vetoed by the realism guard, a dyad whose second student had already echoed the fact
         # could never reach the third claim: it looped on "e ai, oq a gente faz nessa?" until the time cap
-        need = min(self.cfg.min_correct_claims_per_kc, max(2, len(st.students)))
+        # The same group size everywhere (scheduler.group_size): the students plus the external participants
+        # who wrote, whose correct content lines count too.
+        from .scheduler import group_size
+        n = group_size(st)
+        need = min(self.cfg.min_correct_claims_per_kc, max(2, n))
         if not (all(st.step_correct.get(k, 0) >= need for k in gold.kcs)
-                and len(st.step_speakers) >= min(self.cfg.min_distinct_speakers, len(st.students))):
+                and len(st.step_speakers) >= min(self.cfg.min_distinct_speakers, n)):
             return False
         if self.cfg.require_key_ideas and self.missing_key_ideas(st, step_id):
             return False

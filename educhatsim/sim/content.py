@@ -358,19 +358,25 @@ def fix_peer_attribution(task: Task, st: SessionState, sid: str, plan: ContentPl
         if pid is None or pid == sid:
             continue
         rest = text[:m.start()] + text[m.end():]
-        if credited(task, st, pid, sid, plan, rest):
+        last = next((x for x in reversed(st.messages) if st.is_student(x.speaker)), None)
+        own_turn = last is not None and last.speaker == sid
+        # 0.7.0: never "isso, o que enzo disse, ..." right after one's own line (the credit answers nobody)
+        if not own_turn and credited(task, st, pid, sid, plan, rest):
             return text, None
-        real = peer_author(task, st, sid, plan.model_copy(update={"ref_by": None}))
+        real = None if own_turn else peer_author(task, st, sid, plan.model_copy(update={"ref_by": None}))
         if real is not None and real != pid and real in names and credited(task, st, real, sid, plan, rest):
             a, b = m.span("name")
             out = text[:a] + names[real].lower() + text[b:]
         else:
             out = (text[:m.start()] + text[m.end():]).strip(" ,")
             out = _re.sub(r"\s{2,}", " ", out).strip()
+            if own_turn:      # nor an agreement lead with oneself ("isso, ..." / "yeah ...")
+                out = _re.sub(r"^(?:isso|vdd|sim|exato|yeah|yes|right)\b[,!]?\s*", "", out, flags=_re.I).strip()
             if len(out.split()) < 2:
                 out = _lp(task.language, "CREDIT_NONE", "yeah") + " " + out if out else \
                     _lp(task.language, "CREDIT_NONE", "yeah")
-        return out, {"matched": m.group(0), "credited": pid, "peer": real, "reason": "false_peer_credit",
+        return out, {"matched": m.group(0), "credited": pid, "peer": real,
+                     "reason": "credit_after_own_line" if own_turn else "false_peer_credit",
                      "draft": text, "final": out}
     return text, None
 

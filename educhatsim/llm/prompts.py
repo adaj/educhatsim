@@ -193,6 +193,9 @@ def say_this(task: Task, plan: ContentPlan, names: dict[str, str], variant: int 
     from ..sim import intents
     a = plan.act
     to = names.get(plan.addressee, "") if plan.addressee else ""
+    if a == "question" and plan.elicit:
+        return ("you just made your point; now ask the others, very short, what they think of it or what "
+                "their own material says about it (no content of your own, no new subject)")
     if a == "question" and plan.follow_up:
         if to:
             return (f"the question was already asked and nobody answered; ask {to} directly if they know "

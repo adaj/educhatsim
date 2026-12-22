@@ -66,6 +66,7 @@ class ContentPlan(BaseModel):
     # "confidence" (the confidence bar) | "typed" (the proposer typed / sent it)
     draft: str | None = None
     concedes: str | None = None           # gives up this (own) misconception after being challenged (0.5.1)
+    elicit: bool = False                  # 0.7.0: right after one's own point, asks the others for theirs ("e no seu?")
     tag: bool = False                     # a short afterthought to one's own statement ("ne?", "faz sentido?"; 0.5.1)
     rationale: bool = False               # a holder's reason for their belief, answering "pq vc acha isso?" (0.5.2)
     answers_ping: bool = False            # answers a classmate who asked them by name / pressed them (0.5.2)

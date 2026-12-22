@@ -351,7 +351,8 @@ class ContentPlanner:
 
     @staticmethod
     def _needs_intent(plan: ContentPlan) -> bool:
-        return not plan.intent and not plan.nudge and not plan.step_q and not plan.tag and not plan.step_move and (
+        return not plan.intent and not plan.nudge and not plan.step_q and not plan.tag and not plan.step_move \
+            and not plan.elicit and (
             plan.act == "interface" or (
             plan.act == "question" and not plan.asked_fact and not plan.follow_up))
 
@@ -987,6 +988,10 @@ class ContentPlanner:
         alt = self._misconception_gate(st, s, kc, alt, rng)
         alt = self._finish(alt, s, rng, st)
         if self.filler_blocked(st, s, alt) is not None:
+            # 0.7.0: the substitute was downgraded to a filler (no voiceable claim left); a same-speaker
+            # continuation may still ask the others for theirs ("e no seu?")
+            if why == "own_continuation" and not alt.elicit and self._elicit_ok(st, s, kc):
+                return self._finish(ContentPlan(act="question", kc=kc, elicit=True), s, rng, st)
             return None
         return alt
 
@@ -1036,11 +1041,33 @@ class ContentPlanner:
             q = self._question(st, s, kc, rng)
             if q.act == "question" and (q.asked_fact or q.follow_up):
                 return q
+            if self._elicit_ok(st, s, kc):
+                return ContentPlan(act="question", kc=kc, elicit=True)
         if allow_offtask and self._offtask_ok(st, s)[0] and not self._no_new_subject:
             o = self._off_task(st, s, rng)
             if o.act == "off_task":
                 return o
         return None
+
+    def _elicit_ok(self, st: SessionState, s: StudentState, kc: str | None) -> bool:
+        """0.7.0 self-continuation: right after one's own content line (a fact, a claim, an explanation),
+        asking the others for theirs ("e no seu?", "vc concorda?") is a coherent second message by the
+        same student -- the usual same-speaker pattern in a dyad, where the only listener is the partner.
+        At most elicit_per_student_max per student, never with a question of their own among the last 3 student
+        lines."""
+        if kc is None or len(st.roster) < 2:
+            return False
+        stu = st.student_msgs()
+        if not stu or stu[-1].speaker != s.id or stu[-1].plan is None:
+            return False
+        p = stu[-1].plan
+        if p.split_tail or not (p.claim in ("fact", "correct", "misconception")
+                                or (p.act in ("on_task_claim", "explain") and p.claim != "hedge")):
+            return False
+        if any(m.speaker == s.id and m.plan is not None and m.plan.act in ("question", "press") for m in stu[-3:]):
+            return False      # (a classmate's question just answered may be asked back: "e no seu?")
+        mine = sum(1 for m in stu if m.speaker == s.id and m.plan is not None and m.plan.elicit)
+        return mine < self.cfg.elicit_per_student_max
 
     def missing_ideas(self, st: SessionState):
         if st.task_complete:

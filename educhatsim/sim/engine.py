@@ -172,6 +172,8 @@ class Simulation:
     # =============================================================== students
     def _student_turn(self, sid: str, forced: bool = False) -> Message | None:
         st = self.state
+        if forced and self._idle_wait():
+            forced = False           # (0.7.0) no second "bora, falta pouco" while the drafted step just waits
         plan = self.planner.plan(st, sid, self.rngs["sched"], forced=forced)
         if plan is None:            # nothing to say: the student stays quiet (logged by the planner)
             st.skipped_turns += 1
@@ -186,6 +188,8 @@ class Simulation:
         else:
             text = self._finalize(plan, sid, self._word(plan, sid))
             plan, text = self._realism_final(plan, sid, text)
+            if plan is not None and text and self._peer_credit_after_own(sid, text):
+                plan = None          # (0.7.0) a re-worded "rafa ja falou, ..." right after one's own line: quiet
             if forced and plan is not None and self.planner.is_content_free_plan(plan) and not plan.opener:
                 plan = None          # a forced turn is never a filler (the nudge below, 0.5.3)
             prev = st.messages[-1] if st.messages else None
@@ -216,6 +220,17 @@ class Simulation:
                 text = stripped
             elif not forced:
                 plan = None
+        if plan is not None and text and plan.draft == "agree" and self._open_question_pending(sid):
+            # (0.7.0) okaying the draft right after a classmate's open question ("e vc, oq acha?"): no "isso,"
+            # lead, which would read as agreeing with the question ("pode colocar assim")
+            from .. import lang
+            from .realizer import fold_text
+            agree_re = lang.attr(self.task, "AGREE_LEAD_RE", AGREE_LEAD_RE)
+            mt = agree_re.match(fold_text(text))
+            if mt:
+                rest = re.sub(r"^\W+", "", text[mt.end():])
+                if len(rest.split()) >= 2:
+                    text = rest
         if plan is not None and not (plan.closing or plan.opener or plan.replies_to_external or plan.nudge
                                      or plan.draft) and \
                 (realism.content_free_text(text, self.task) or self.planner.is_content_free_plan(plan)) and \
@@ -227,7 +242,8 @@ class Simulation:
                                     "reason": "content_free_run_text", "draft": text, "new_act": None})
         if (plan is not None and not forced and not (plan.closing or plan.replies_to_external or plan.nudge
                                                      or plan.draft or plan.split_tail)
-                and ((plan.act == "off_task" and plan.anchor_turn is None) or plan.opener)
+                and ((plan.act == "off_task" and plan.anchor_turn is None) or plan.opener
+                     or self._empty_prompt(plan))
                 and self._content_free_window(st, wide=True) >= 3):
             plan = None             # (0.7.0) a new off-task thread or a lone opener counts in the 3-in-6 window
             #                         too (a reply to a classmate's off-task remark stays: pilot uptake)
@@ -484,6 +500,25 @@ class Simulation:
                                         "resolution": "final_variant", "final": new})
         return new
 
+    def _peer_credit_after_own(self, sid: str, text: str) -> bool:
+        """0.7.0: the line credits a classmate ("isso, o que enzo disse, ...", "rafa ja falou, ...") right after the
+        speaker's own line -- the credit answers nobody (the guards strip it; a re-worded variant may bring it back)."""
+        from .content import _lp, CREDIT_PEER_RE_EN
+        from .realism import _fold_keep
+        st = self.state
+        last = next((m for m in reversed(st.messages) if st.is_student(m.speaker)), None)
+        if last is None or last.speaker != sid:
+            return False
+        low = _fold_keep(text)
+        from ..models.task import fold
+        first = {fold(n).split()[0]: pid for pid, n in self.names.items() if n}
+        for rx in _lp(self.task.language, "CREDIT_PEER_RE", CREDIT_PEER_RE_EN):
+            for m in re.finditer(rx, low):
+                pid = first.get(m.group("name"))
+                if pid is not None and pid != sid:
+                    return True
+        return False
+
     def _credit_line(self, plan, s, hit: dict) -> str | None:
         from .realizer import CREDIT_LINES
         from .. import lang
@@ -686,6 +721,16 @@ class Simulation:
         tp = ContentPlan(act="explain", split_tail=f"*{orig.lower()}", typo_fix=True, continuation=True, target_len=1)
         st.pending_contribution = {"speaker": sid, "plan": tp.model_dump(), "after": True}
 
+    def _open_question_pending(self, sid: str) -> bool:
+        """The last student line is a classmate's open question (qual / oq / como / ... ou ...?)."""
+        from .. import lang
+        from .realizer import fold_text
+        st = self.state
+        last = next((m for m in reversed(st.messages) if st.is_student(m.speaker)), None)
+        if last is None or last.speaker == sid or not last.text.rstrip().endswith("?"):
+            return False
+        return bool(lang.attr(self.task, "OPEN_QUESTION_RE", OPEN_QUESTION_RE).search(fold_text(last.text)))
+
     def _agrees_with_open_question(self, plan, sid: str, text: str) -> bool:
         """0.7.0: the line right after a classmate's open question (qual / oq / como / ... ou ...?) only
         agrees ("isso", "vdd", "concordo", a credit line) instead of answering it. A yes/no question
@@ -705,6 +750,29 @@ class Simulation:
         agree_re = lang.attr(self.task, "AGREE_LEAD_RE", AGREE_LEAD_RE)
         return bool(plan.act in ("agree", "backchannel") or plan.revoice or agree_re.match(fold_text(text)))
 
+    def _idle_wait(self) -> bool:
+        """0.7.0: the current activity's answer was drafted and okayed, a nudge already went unanswered since, and
+        the step is only waiting for its dwell time: the silence cap does not force more empty prompts (the
+        empty tails before the closing the review found). Once the dwell is over the cap applies again."""
+        st = self.state
+        if st.task_complete or st.closing is not None:
+            return False
+        if st.t - st.step_started_t >= self.cfg.step_dwell_s(len(self.task.steps)):
+            return False
+        since = [m for m in st.student_msgs() if m.id > st.step_started_msg]
+        agreed = next((i for i, m in enumerate(since) if m.plan is not None and m.plan.draft == "agree"), None)
+        if agreed is None or not self.updater.content_ready(st, self.task.steps[st.step_idx].id):
+            return False
+        return any(m.plan is not None and (m.plan.nudge or m.plan.step_q) for m in since[agreed + 1:])
+
+    @staticmethod
+    def _empty_prompt(plan) -> bool:
+        """0.7.0: a prompt with no content of its own ("oq falta nessa?", "vamo fechar essa logo", "e ai gente?",
+        the activity question again): counted with off-task lines in the wide 3-in-6 window, so a group with
+        nothing left to say goes quiet instead of trading empty prompts before the closing."""
+        return plan.act == "question" and not (plan.asked_fact or plan.elicit or plan.follow_up) \
+            and plan.draft is None and plan.closing is None and not plan.answers_ping or bool(plan.nudge or plan.step_q)
+
     def _content_free_window(self, st, wide: bool = False) -> int:
         """Content-free lines (by plan or by text) among the last 5 student messages. wide (0.7.0): also
         off-task lines and lone openers ("pera", "olha oq diz aqui"), for the gate on new off-task threads
@@ -714,7 +782,8 @@ class Simulation:
         for m in st.student_msgs()[-5:]:
             if m.plan is None:
                 continue
-            if (wide and (m.plan.opener or m.plan.act == "off_task")) or (not m.plan.opener and (
+            if (wide and (m.plan.opener or m.plan.act == "off_task" or self._empty_prompt(m.plan))) or (
+                    not m.plan.opener and (
                     self.planner.is_content_free_plan(m.plan) or realism.content_free_text(m.text, self.task))):
                 n += 1
         return n

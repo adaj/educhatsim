@@ -334,6 +334,9 @@ def say_this(task, plan, names: dict, variant: int = 0, speaker: str | None = No
     a = plan.act
     to = names.get(plan.addressee, "") if plan.addressee else ""
     hint = FACT_LEAD_HINTS[variant % len(FACT_LEAD_HINTS)]
+    if a == "question" and plan.elicit:
+        return ("você acabou de falar a sua parte; agora pergunte pros outros, bem curto, o que acham disso ou o "
+                "que o material deles diz sobre isso (sem conteúdo seu, sem assunto novo)")
     if a == "question" and plan.follow_up:
         if to:
             return (f"a pergunta já foi feita e ninguém respondeu; pergunte direto pra {to} se sabe "
@@ -529,6 +532,8 @@ CONCEDE_LINES = ["ah entendi, faz sentido", "hmm ok, acho que vc ta certo", "ah 
 TAG_LINES = ["ne isso?", "vcs concordam?", "faz sentido isso?", "acho q é isso", "foi oq eu entendi",
              "ta certo isso?", "oq vcs acham?"]
 OPENERS_LONG = ["pera achei aqui", "olha oq diz aqui", "gente olha isso", "tipo assim", "entao olha", "pera ai gente"]
+ELICIT_LINES = ["e no seu?", "no seu tem algo sobre isso?", "e vc, oq acha?", "vc concorda?", "e o seu fala oq?"]
+ELICIT_LINES_GROUP = ["e no de vcs?", "alguem tem algo disso no seu?", "oq vcs acham?", "vcs concordam?"]
 MATERIAL_OPENERS = ["pera achei aqui", "olha oq diz aqui", "gente olha isso"]
 DRAFT_PROPOSE_LEADS = ["vou colocar: eu acho que ", "posso escrever assim? eu acho que ", "bora escrever essa: eu acho que ",
                        "coloquei: eu acho que "]

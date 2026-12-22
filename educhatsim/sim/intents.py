@@ -113,4 +113,9 @@ def allowed(st, sid: str, act: str, cfg=None) -> list[str]:
         keys.remove("lost")
     if getattr(st, "task_complete", False) or getattr(st, "closing", None) is not None:
         keys = [k for k in keys if k not in PROCEDURAL]
+    # 0.7.0: a student who drafted the current activity's answer ("coloquei: ...") does not then ask what the
+    # answer is / what to write
+    start = getattr(st, "step_started_msg", -1)
+    if any(m.speaker == sid and m.plan is not None and m.plan.draft is not None and m.id > start for m in stu):
+        keys = [k for k in keys if k not in ("whats_the_answer", "what_to_write", "what_to_do")]
     return keys

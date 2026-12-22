@@ -130,7 +130,8 @@ class Scheduler:
 
     @staticmethod
     def content_in_run(st: SessionState) -> int:
-        """Content turns in the current same-speaker run (openers and content-free turns do not count)."""
+        """Content turns in the current same-speaker run (openers, split tails, "e no seu?" asks (0.7.0) and
+        content-free turns do not count)."""
         from .planner import is_content_free
         who, n = None, 0
         for m in reversed(st.messages):
@@ -141,7 +142,8 @@ class Scheduler:
             elif m.speaker != who:
                 break
             if m.plan is not None and not m.plan.opener and not m.plan.split_tail and m.plan.act != "greeting" \
-                    and not m.plan.after_hedge and not m.plan.unsure and not is_content_free(m.plan):
+                    and not m.plan.after_hedge and not m.plan.unsure and not m.plan.elicit \
+                    and not is_content_free(m.plan):
                 n += 1
         return n
 

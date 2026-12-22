@@ -477,6 +477,11 @@ class TemplateRealizer:
                 return task.fact(plan.asked_fact).ask
             if plan.intent:
                 return rng.choice(intent_lines(plan.intent, task))
+            if plan.elicit:       # 0.7.0: after one's own point, the partner's ("e no seu?")
+                from . import realism
+                bank = _L(task, "ELICIT_LINES", ELICIT_LINES) if realism.is_dyad(st) else \
+                    _L(task, "ELICIT_LINES_GROUP", ELICIT_LINES_GROUP)
+                return rng.choice(fresh_forms(bank, st, cap=1) or bank)
             return rng.choice(F["question_generic"])
         if a == "interface" and plan.intent:
             return pick_len(intent_lines(plan.intent, task), plan.target_len, rng)
@@ -535,6 +540,8 @@ def pick_len(options: list[str], target: int, rng: RNG) -> str:
 # a hedge is only ever the wording of a HEDGE plan (never a fallback for a content act)
 HEDGES = ["its something like that but idk", "not sure about this one", "we need to look at the material",
           "something with the numbers?", "i kinda get it but not really", "wait let me read it again"]
+ELICIT_LINES = ["what about yours?", "does yours say anything about it?", "what do you think?", "agree?"]
+ELICIT_LINES_GROUP = ["what about yours guys?", "anyone has something on this?", "what do you guys think?"]
 SAFE_QUESTIONS = ["what do you guys think?", "wait what do you think it is?", "so what do we put for this one?"]
 
 
