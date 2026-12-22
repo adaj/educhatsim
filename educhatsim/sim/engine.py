@@ -688,6 +688,13 @@ class Simulation:
                     st.slippage_log.append({"type": "belief_guard", "msg": len(st.messages), "speaker": sid,
                                             "draft": text, "misconceptions": voiced, "final": new})
                     text = new
+        if len(re.sub(r"[\W_]", "", text)) <= 1 and not text.strip().isdigit():
+            # (0.7.0, Haiku review) a one-letter message ("a") is a typing accident, never a turn: the template
+            # wording of the plan
+            new = TemplateRealizer().realize(plan, s, self.task, rng, self.names, st=st)
+            st.slippage_log.append({"type": "one_letter_guard", "msg": len(st.messages), "speaker": sid,
+                                    "draft": text, "final": new})
+            text = new if len(re.sub(r"[\W_]", "", new)) > 1 else "hmm"
         ci = coherence.content_issue(self.task, plan, text)
         if ci is not None:
             # (0.7.0, Haiku review) the wording dropped or flipped the planned fact / claim: the template

@@ -496,7 +496,8 @@ OFFTASK_REPLY = ["sério?", "nossa eu tbm", "pior que é", "ah eu vi isso", "aff
                  "mds sim", "nem me fala", "ah é?", "que isso"]
 # 0.7.0: open questions (not yes/no) are answered, never just agreed with; agreement leads
 OPEN_QUESTION_RE = re.compile(r"\b(qual|quais|o que|oq|como|por que|pq|quanto|quantos|quantas|onde|quem|quando|ou)\b")
-AGREE_LEAD_RE = re.compile(r"^(isso|e isso|exato|vdd|verdade|concordo|sim|aham|tbm acho)\b")
+AGREE_LEAD_RE = re.compile(r"^(isso|e isso|exato|exatamente|vdd|verdade|concordo|sim|aham|uhum|ss|tbm acho|"
+                           r"faz sentido|com certeza)\b")     # 0.7.0: + exatamente, uhum, ss, faz sentido, com certeza
 # 0.7.0: "eu também" only answers a first-person remark ("vou so dormir o fds"), never "ta um sol hj"
 OFFTASK_REPLY_SELF = ["nossa eu tbm", "eu também"]
 FIRST_PERSON_RE = re.compile(r"\b(eu|vou|to|tava|tou|queria|quero|comprei|amei|preciso|fiz|meu|minha|tenho|estou|fui|dormi)\b")

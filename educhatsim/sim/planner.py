@@ -170,6 +170,8 @@ class ContentPlanner:
                 st.closing = "propose"
             elif self.needs_wrap_up(st):
                 st.closing, st.closing_forced = "propose", True
+            elif self.final_answer_idle(st):
+                st.closing = "propose"      # (0.7.0) the last answer is written: no empty tail before the closing
         if st.closing in ("propose", "confirm"):
             cp = self._closing_plan(st, s, rng)
             if cp is not None:
@@ -253,6 +255,20 @@ class ContentPlanner:
         cfg = self.cfg
         return (st.t >= cfg.session_minutes * 60.0 - min(cfg.closing_headroom_min * 60.0, cfg.session_minutes * 9.0)
                 or st.student_turns >= cfg.max_student_turns - self.turn_headroom())
+
+    def final_answer_idle(self, st: SessionState) -> bool:
+        """0.7.0 (Haiku review): on the last activity, once its answer was proposed and okayed, a chat that only
+        trades empty lines ("oq falta?", "e entao", "nao sei") goes to the closing synthesis instead of a
+        tail of 4+ empty lines (23 of 58 Haiku dyads had one)."""
+        if st.task_complete or st.step_idx != len(self.task.steps) - 1:
+            return False
+        since = [m for m in st.messages if m.id > st.step_started_msg and st.is_student(m.speaker)]
+        if not any(m.plan is not None and m.plan.draft == "agree" for m in since):
+            return False
+        if st.t - st.step_started_t >= self.cfg.step_dwell_s(len(self.task.steps)):
+            return True          # the okayed answer had its time to be written down
+        last = st.student_msgs()[-3:]
+        return len(last) == 3 and sum(1 for m in last if m.plan is not None and self.is_content_free_plan(m.plan)) >= 2
 
     def turn_headroom(self) -> int:
         # 0.7.0: floor 2 -> 3 (propose + adjust + confirm fit before a small turn cap)
