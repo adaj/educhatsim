@@ -278,7 +278,7 @@ class Simulation:
                                                      or plan.draft or plan.split_tail)
                 and ((plan.act == "off_task" and plan.anchor_turn is None) or plan.opener
                      or self._empty_prompt(plan))
-                and self._content_free_window(st, wide=True) >= 3):
+                and self._content_free_window(st, wide=True) >= self._wide_window_cap(st)):
             plan = None             # (0.7.0) a new off-task thread or a lone opener counts in the 3-in-6 window
             #                         too (a reply to a classmate's off-task remark stays: pilot uptake)
             st.slippage_log.append({"type": "filler_gate", "msg": len(st.messages), "speaker": sid,
@@ -802,6 +802,13 @@ class Simulation:
         if agreed is None or not self.updater.content_ready(st, self.task.steps[st.step_idx].id):
             return False
         return True
+
+    def _wide_window_cap(self, st) -> int:
+        """0.7.0: new off-task threads / openers / empty prompts stop at 3 content-free lines in the last 5;
+        a session configured for a high off-task share (offtask_rate >= .25) allows 4, so the setting
+        still steers the share."""
+        r = float(st.context.get("offtask_rate", self.cfg.offtask_rate))
+        return 4 if r >= 0.25 else 3
 
     @staticmethod
     def _empty_prompt(plan) -> bool:
