@@ -236,7 +236,7 @@ class SimConfig(BaseModel):
     # 0.7.0: "e no seu?" / "vc concorda?" right after one's own content line (planner._elicit_ok), at most this many
     # per student per session; a same-speaker continuation that otherwise had nothing coherent to add
     elicit_per_student_max: int = 5        # in a dyad (the partner is the only listener)
-    elicit_per_student_max_group: int = 1  # with 3+ people in the chat (kept rare: the 4-group per-student rate)
+    elicit_per_student_max_group: int = 1  # with 3+ people: only the (seeded) half of the students who do it
     # a holder gives in only to a refuting move (fact / claim / counterexample, not a press) addressed to them, to
     # the group or at that belief, within this many student turns; the concession quotes that reason
     concede_window: int = 8

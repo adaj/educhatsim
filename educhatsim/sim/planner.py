@@ -410,6 +410,8 @@ class ContentPlanner:
         """Answering an address, a question / challenge, or challenging a misconception."""
         if plan.replies_to_external or (plan.act == "disagree" and plan.addresses_misconception):
             return True
+        if plan.addresses_misconception and plan.pushback:
+            return True  # a pushback on a peer's open misconception is a challenge (0.7.0)
         if plan.claim == "misconception" and plan.misconception_id and self.may_voice(st, s, plan.misconception_id):
             return True  # challenged since the last voicing: defending it answers the challenge
         if plan.anchor_turn is not None and plan.anchor_turn < len(st.messages):
@@ -1108,10 +1110,16 @@ class ContentPlanner:
             return False
         if any(m.speaker == s.id and m.plan is not None and m.plan.act in ("question", "press") for m in stu[-3:]):
             return False      # (a classmate's question just answered may be asked back: "e no seu?")
-        mine = sum(1 for m in stu if m.speaker == s.id and m.plan is not None and m.plan.elicit)
         from . import realism
-        cap = self.cfg.elicit_per_student_max if realism.is_dyad(st) else self.cfg.elicit_per_student_max_group
-        return mine < cap
+        if realism.is_dyad(st):
+            mine = sum(1 for m in stu if m.speaker == s.id and m.plan is not None and m.plan.elicit)
+            return mine < self.cfg.elicit_per_student_max
+        # with 3+ people: a personal habit of about half the students (seeded), once each -- kept rare
+        # for the 3/4-group per-student message rate
+        if (st.seed + st.roster.index(s.id)) % 2:
+            return False
+        mine = sum(1 for m in stu if m.speaker == s.id and m.plan is not None and m.plan.elicit)
+        return mine < self.cfg.elicit_per_student_max_group
 
     def missing_ideas(self, st: SessionState):
         if st.task_complete:
