@@ -132,6 +132,17 @@ class Simulation:
                 st.ended_reason = "time_cap"
             st.t = min(max(st.t, t if t is not None else st.t), stop)
             return
+        if planned.forced and self._idle_wait():
+            # (0.7.0) the drafted step only waits for its dwell and a nudge already went unanswered: no second
+            # "bora, falta pouco" -- the chat stays quiet until the dwell is over, then the silence cap applies
+            # again (re-planning at the same moment instead re-forced the same turn forever)
+            dwell_end = st.step_started_t + self.cfg.step_dwell_s(len(self.task.steps))
+            nt = min(max(dwell_end, t) + 1.0, stop)
+            st.t = max(st.t, nt - 1.0)
+            st.planned = self.scheduler.plan_next(st, nt, self.rngs["sched"])
+            if st.planned is not None and st.planned.t < nt:
+                st.planned = st.planned.model_copy(update={"t": nt})
+            return
         t0 = st.t
         st.t = t
         msg = self._student_turn(planned.speaker, forced=planned.forced)
@@ -139,7 +150,8 @@ class Simulation:
             # nothing to say: that student stays quiet until then, and the floor is re-drawn from the
             # previous moment (a skipped turn does not eat the group's time)
             st.quiet_until[planned.speaker] = t
-            st.t = t0
+            # a long chain of skips at the same moment (livelock, 0.7.0 guard) lets the clock move on
+            st.t = t0 if self._skip_chain < 40 * max(1, len(st.roster)) else max(t0, t)
             nxt = self.scheduler.plan_next(st, t0, self.rngs["sched"])
             self._skip_chain += 1
             if nxt is None or (nxt.t > t and not (self.cfg.keep_redraw_from_skip and st.closing is None
@@ -172,8 +184,6 @@ class Simulation:
     # =============================================================== students
     def _student_turn(self, sid: str, forced: bool = False) -> Message | None:
         st = self.state
-        if forced and self._idle_wait():
-            forced = False           # (0.7.0) no second "bora, falta pouco" while the drafted step just waits
         plan = self.planner.plan(st, sid, self.rngs["sched"], forced=forced)
         if plan is None:            # nothing to say: the student stays quiet (logged by the planner)
             st.skipped_turns += 1
