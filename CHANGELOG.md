@@ -114,6 +114,42 @@ collection.
   or more split thoughts did not move them, because the content-run cap (2) binds. The answered-question
   rate (.92-.96) stays above the pilot (.75-.80). Both are to be checked on the Haiku dyads.
 
+### Haiku dyad review (2026-12-22): guards for the LLM path
+
+58 Haiku dyads were reviewed (US$0.51). The fixes below are offline; each has a test in
+`tests/test_defects_070_haiku.py` that uses the quoted Haiku lines.
+
+- **Instruction leaks** ("Pedro deve responder curto (2 palavras), sem repetir mensagens anteriores."): the
+  prompt-leak guard catches "<nome> deve/precisa/tem que <responder…>", "responder curto", "mensagens
+  anteriores", "(N palavras)", "em N palavras" (pt and en). A hit falls back to the template line. The style
+  guide says never to write about how someone should reply. "a gente deve colocar 37" stays clean.
+- **Wording must carry the plan** (`coherence.content_issue`, run in `_finalize`): a fact or correct-claim line
+  that asserts a same-KC misconception without its refutation ("a enzima se gasta tipo bateria", "quanto
+  mais quente melhor") or drops the planned fact ("tipo é isso ai mesmo") is replaced by the template
+  wording of the same plan (`content_guard`).
+- **No self-address**: `strip_self_vocative` removes the speaker's own first name as an address
+  ("verdade, assim caio, …" said by Caio). The concession quote drops every roster name.
+- **Parrot concessions**: the concession quotes at most 7 words (was 16), and uses the plain bank when the
+  quote shares more than 60% of the classmate's tokens.
+- **Canned sources**: the random-exclamation off-task topic is gone; the m_enzyme_used_up counterexample
+  names the amylase ("se a amilase acabasse, o biscoito ia parar de ficar mais doce").
+- **Typing time**: a line of 30+ characters is not sent sooner than `len / typing_cps` (7 chars/s) after
+  the previous message (`typing_min_chars`, `typing_cps`).
+- **Closing**: the synthesis is one few-word gist per activity (`KC.gist` in the task files; median 26
+  words with the lead, was 33). The LLM prompt asks for at most 20 words, and an LLM synthesis over 30 words
+  falls back to the template one. On the last activity, once its answer is okayed, a chat that only trades
+  empty lines (or outstays the dwell) goes to the closing (`planner.final_answer_idle`).
+- **Small ones**: a leading "julia:" label of any roster name is stripped; a one-letter message becomes the
+  template line (`one_letter_guard`); agreement leads now include exatamente, uhum, ss, faz sentido and
+  com certeza.
+- **Numbers** (template, same seeds): dyads gap median 20.9 s, p90 84, p99 248, 26.0 min, P(same) .322,
+  0 of 60 incomplete, content-free tails 2 of 60 (was 4); n = 3 and n = 4 unchanged within noise (tails
+  0 and 1). Suite: 436 passed, 2 skipped (the ping-reply test samples seeds 1-8, was 1-5, because
+  fewer pings happen before the earlier closing).
+- **Open**: m_hotter_faster is never assigned in a dyad. Both merged cards refute it (A has f_optimum, B has
+  f_denature), and even the relaxed n = 2 rule excludes a misconception refuted by the holder's own card.
+  Every one of 50 dyad seeds still gets a misconception (m_swallow_only or m_enzyme_used_up).
+
 ## 0.6.0 (2026-12-05): renamed to EduChatSim
 
 The package formerly called `collabsim` is now `educhatsim` (import `educhatsim`, CLI

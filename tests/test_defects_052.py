@@ -390,6 +390,9 @@ def test_4_pings_are_capped_and_never_at_silent_students(runs, mock_runs):
 
 
 def test_4_pinged_students_answer(runs):
+    # 0.7.0 (Haiku review): the closing comes sooner after an idle final answer, so seeds 1-5 hold fewer pings;
+    # seeds 6-8 are added for the sample, the rate bound is unchanged
+    runs = list(runs) + _sessions(seeds=range(6, 9))
     tot = sum(_audit(s)["pings"] for s in runs)
     unanswered = sum(_audit(s)["pings_unanswered"] for s in runs)
     # (0.5.3: fewer pings -- no asking what one asserted -- so the rate is noisier: <= .25, pilot reply rate ~.6)
