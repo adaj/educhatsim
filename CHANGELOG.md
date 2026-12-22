@@ -85,6 +85,35 @@ collection.
   coherence rules forbid. The simulator stays at about .32–.34 (the 7-group band was .33–.40), and the test
   holds this one statistic to the widened band (`WIDENED_ONLY` in `tests/test_structure.py`).
 
+### Final round (2026-12-22), before the Haiku dyad check
+
+- **"e no seu?" / "vc concorda?"** (`ContentPlan.elicit`): right after one's own content line a student may
+  ask the others for theirs, always from the phrase bank (`ELICIT_LINES`, `ELICIT_LINES_GROUP`). At most
+  `elicit_per_student_max` (5) per student in a dyad; with 3+ people only the seeded half of the students do
+  it, once each (`elicit_per_student_max_group`), which keeps the 3/4-group per-student rate in band.
+- **No credit for oneself**: no "como x disse" right after one's own line; no "qual é a resposta?" or "o que
+  a gente escreve?" after one's own draft; an okayed draft waits quietly until the dwell ends (off-task side
+  talk allowed), and the clock jumps to the end of the wait instead of re-planning at the same instant.
+- **Press cap**: at most 2 "mas pq?" per belief since its last voicing. After that the challenger restates
+  their refuting point once (`restate`, `pushback`; a fact said before the voicing comes back as "como eu
+  disse"), and that restatement counts as a direct challenge. In a long stall, a student challenges a
+  classmate's open belief with content instead of pressing again. A holder's stance change whose
+  alternative still refutes the belief becomes a hedge, never a silent flip.
+- **Livelocks**: two skip-chain guards (the floor is re-drawn at most 40 x group size times at one
+  instant, then the clock moves 5 s); seeds 302 (dyad) and the EN math dyad no longer loop.
+- **Pooling rule** for an agreed answer uses `group_size` for every size (the dyad-only rule is gone).
+- **Off-task**: with `offtask_rate` >= .25 the wide window allows 4 content-free lines in 5 (the setting
+  steers the share again: .3 gives .18 against .05 at .05, 4-student groups); `p_offtask_reply` 0.55 -> 0.6.
+- **Numbers** (seeds 300..359 for dyads, 0..59 for n = 3/4, template backend; suite 399 passed, 2 skipped): dyads gap median 20.1 s,
+  p90 84, p99 264, max 435, P(same speaker) .325, run p95 3.0, 45.5 messages, 26.1 min, 0 of 60
+  incomplete, answered-question rate .92; n = 3 P(same) .325, 32.9 min, 13 of 60 incomplete; n = 4 P(same)
+  .336, 35.0 min, 14 of 60 incomplete. Pooled 3/4 test (100 sessions): per-student rate 3.87 per 10 min,
+  gap p90 104, P(same) .336. Leak counts (regex): own-credit 0, "qual é a resposta" after own draft 0,
+  content-free tails 4 / 1 / 1 of 60.
+- **Still open**: dyad P(same speaker) .325 and run p95 3.0 (pilot .40 and 3.35+): a longer burst factor
+  or more split thoughts did not move them, because the content-run cap (2) binds. The answered-question
+  rate (.92-.96) stays above the pilot (.75-.80). Both are to be checked on the Haiku dyads.
+
 ## 0.6.0 (2026-12-05): renamed to EduChatSim
 
 The package formerly called `collabsim` is now `educhatsim` (import `educhatsim`, CLI
