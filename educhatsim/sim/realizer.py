@@ -203,15 +203,15 @@ OFFTASK_REPLY = ["same", "fr?", "wait really?", "me too", "ugh same", "ok thats 
 # 0.7.0: "me too" only answers a first-person remark ("im so tired"), never "the music in here lol"
 OFFTASK_REPLY_SELF = ["same", "me too", "ugh same"]
 FIRST_PERSON_RE = re.compile(r"\b(i|im|i'm|my|me|ive|i've|ill|i'll)\b")
-INTERFACE_ANSWERS = {
-    "save_mechanism": ["i think it saves by itself", "mine saved when i clicked outside the box"],
-    "slider_meaning": ["i think its how sure we are", "its for how confident we are in the answer"],
-    "where_to_type": ["theres a box under the question", "its the text box right below"],
-    "send_how": ["theres a send button in the corner", "just click send at the bottom"],
-    "next_button": ["i think it shows up after we answer", "scroll to the end, the button is there"],
-    "scroll": ["try clicking the page and scrolling again", "mine scrolled after i clicked in the middle"],
-    "find_activity": ["its on the first tab at the top", "refresh the page and it shows up"],
-    "answer_each": ["i think its one answer for the group", "we each write one but it can be the same"],
+INTERFACE_ANSWERS = {   # 0.7.0: unsure answers / own-screen reports, never claims about how the system works
+    "save_mechanism": ["idk if it saves tbh", "not sure, mine looks the same"],
+    "slider_meaning": ["i dont get that slider either", "no idea what its for"],
+    "where_to_type": ["mine has a box, check yours", "idk, look further down"],
+    "send_how": ["no idea lol", "idk, look around"],
+    "next_button": ["mine hasnt shown up yet", "not sure, mine looks the same"],
+    "scroll": ["mine is fine", "idk, try refreshing"],
+    "find_activity": ["it shows on mine", "idk, maybe another tab"],
+    "answer_each": ["idk, doesnt matter i think", "not sure, lets just do it together"],
 }
 CLOSING_PROPOSE_LEADS = ["ok lets write the group answer: ", "so we put this: ", "summing up for the group: ",
                          "can i write it like this? "]
@@ -627,7 +627,8 @@ def idea_lines(task: Task, ideas: list[str]) -> list[str]:
     return out
 
 
-def reason_clause(task: Task, text: str, names: dict | None = None, max_words: int = 16) -> str:
+def reason_clause(task: Task, text: str, names: dict | None = None, max_words: int = 16,
+                  whole_only: bool = False) -> str:
     """The gist of a refuting line, for a concession to quote (0.5.3): the line without its address, leads
     ("pera nao, mas", "no meu diz que", "é como ana falou") and question mark, cut at a clause end."""
     from .realism import SPLIT_DANGLING, fold
@@ -653,6 +654,9 @@ def reason_clause(task: Task, text: str, names: dict | None = None, max_words: i
         if mm and mm.start() > 0 and len(t[:mm.start()].split()) >= 4:
             ws = t[:mm.start()].split()
             break
+    if len(ws) > max_words and whole_only:
+        return ""        # 0.7.0 (Haiku review v2): a cut clause ("se a enzima fosse gastando, faz sentido") reads as
+                         # confirming the misconception: quote the whole gist or nothing
     if len(ws) > max_words:
         head = " ".join(ws[:max_words])
         if "," in head and len(head[:head.rindex(",")].split()) >= 4:
@@ -664,8 +668,8 @@ def reason_clause(task: Task, text: str, names: dict | None = None, max_words: i
     return " ".join(ws).rstrip(",")
 
 
-CONCEDE_QUOTE_MAX_WORDS = 7     # 0.7.0: was 16 (a short gist, not the classmate's whole line)
-CONCEDE_MAX_OVERLAP = 0.6       # 0.7.0: share of the quoted line's words a concession may repeat
+CONCEDE_QUOTE_MAX_WORDS = 12    # 0.7.0: was 16; whole gists only (a cut clause falls back to the plain bank)
+CONCEDE_MAX_OVERLAP = 0.85      # 0.7.0: a whole gist may repeat most of a short clause, never (nearly) the whole line
 
 
 def concede_line(task: Task, plan, rng: RNG, names: dict | None = None, st=None) -> str:
@@ -673,19 +677,36 @@ def concede_line(task: Task, plan, rng: RNG, names: dict | None = None, st=None)
     when there is none to quote."""
     msgs = getattr(st, "messages", None) or []
     ref = plan.reason_turn if plan.reason_turn is not None else plan.anchor_turn
-    r = ""
+    r, text = "", ""
     if ref is not None and 0 <= ref < len(msgs):
         text = msgs[ref].text
         nxt = msgs[ref + 1] if ref + 1 < len(msgs) else None
         if nxt is not None and nxt.speaker == msgs[ref].speaker and nxt.plan is not None and nxt.plan.split_tail \
                 and not nxt.plan.typo_fix:
             text = text + " " + nxt.text
-        r = reason_clause(task, text, names, max_words=CONCEDE_QUOTE_MAX_WORDS)
+        # 0.7.0 (Haiku review v2): quote only a whole clause that fits, never a question ("vc acha isso? mas
+        # entao pq"); otherwise the plain bank
+        r = "" if "?" in text.rstrip("?!. ") else \
+            reason_clause(task, text, names, max_words=CONCEDE_QUOTE_MAX_WORDS, whole_only=True)
         # 0.7.0 (Haiku review): a concession that is mostly the classmate's own sentence reads as a parrot
         # ("<their line>, faz sentido entao"): quote a short gist only, else the plain bank
         if r and len(set(fold_text(r).split()) & set(fold_text(text).split())) > CONCEDE_MAX_OVERLAP * \
                 max(1, len(fold_text(text).split())):
             r = ""
+    if len(r.split()) < 3 and plan.concedes:
+        # 0.7.0 (Haiku review v2): no whole short gist to quote (cut clause, question, parrot): name the reason
+        # with the shortest chat paraphrase of a fact that refutes the conceded belief, not the plain bank
+        rx = _L(task, "EXISTING_LEAD_RE", _EXISTING_LEAD_RE)
+        opts = [_draft_body(rx.sub("", c)).rstrip("?!. ") for f in task.refuting_facts(plan.concedes)
+                for c in task.fact(f).chat]
+        opts = [o for o in opts if 3 <= len(o.split()) <= CONCEDE_QUOTE_MAX_WORDS and "?" not in o]
+        if opts:   # the paraphrase closest to the refuting line it answers (shared words), then the shortest
+            ref_w = set(fold_text(text).split()) if ref is not None and 0 <= ref < len(msgs) else set()
+            ov = {o: len(set(fold_text(o).split()) & ref_w) for o in opts}
+            best = max(ov.values())
+            opts = [o for o in opts if ov[o] == best]
+            n = min(len(o.split()) for o in opts)
+            r = rng.choice([o for o in opts if len(o.split()) <= n + 2])
     if len(r.split()) < 3:
         return rng.choice(fresh_forms(_L(task, "CONCEDE_LINES", CONCEDE_LINES), st, cap=1))
     rx_if = _L(task, "REASON_IF_RE", REASON_IF_RE)

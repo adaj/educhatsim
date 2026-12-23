@@ -501,15 +501,17 @@ AGREE_LEAD_RE = re.compile(r"^(isso|e isso|exato|exatamente|vdd|verdade|concordo
 # 0.7.0: "eu também" only answers a first-person remark ("vou so dormir o fds"), never "ta um sol hj"
 OFFTASK_REPLY_SELF = ["nossa eu tbm", "eu também"]
 FIRST_PERSON_RE = re.compile(r"\b(eu|vou|to|tava|tou|queria|quero|comprei|amei|preciso|fiz|meu|minha|tenho|estou|fui|dormi)\b")
+# 0.7.0 (Haiku review v2): a classmate never asserts how the system works ("salva sozinho", "a barrinha n salva"):
+# invented, mutually contradicting claims could mislead a real participant. Unsure answers or own-screen reports only.
 INTERFACE_ANSWERS = {
-    "save_mechanism": ["acho que salva sozinho sim", "o meu salvou quando cliquei fora da caixa"],
-    "slider_meaning": ["acho que é o quanto a gente tem certeza da resposta", "acho q é tipo o nivel de certeza da hipótese"],
-    "where_to_type": ["tem uma caixinha embaixo da pergunta", "é na caixa de texto logo abaixo"],
-    "send_how": ["tem um botão de enviar no canto", "é só clicar em enviar embaixo"],
-    "next_button": ["acho que aparece depois que a gente responde", "rola até o fim que tem o botão"],
-    "scroll": ["tenta clicar na página e rolar de novo", "a minha desceu quando cliquei no meio"],
-    "find_activity": ["tá na primeira aba lá em cima", "atualiza a página que aparece"],
-    "answer_each": ["acho que é uma resposta pro grupo", "cada um escreve, mas pode ser a mesma"],
+    "save_mechanism": ["sei la, nao sei se salva", "nao sei, o meu ta igual"],
+    "slider_meaning": ["tbm nao entendi essa barrinha", "sla, nao sei pra que serve"],
+    "where_to_type": ["no meu aparece uma caixinha, ve ai", "sei la, procura ai embaixo"],
+    "send_how": ["nao sei tbm kkk", "sla, procura ai"],
+    "next_button": ["no meu ainda nao apareceu", "nao sei, o meu ta igual"],
+    "scroll": ["o meu ta normal", "sla, tenta atualizar"],
+    "find_activity": ["no meu ta aparecendo", "sei la, ve se ta em outra aba"],
+    "answer_each": ["sei la, acho que tanto faz", "nao sei, bora fazer junto"],
 }
 CLOSING_PROPOSE_LEADS = ["bora fechar a resposta do grupo: ", "então a gente coloca assim: ", "resumindo pro grupo: ",
                          "posso escrever assim pro grupo? ", "vou mandar assim, ok? ", "fica assim entao: ",
@@ -658,7 +660,8 @@ def say_this_realism(task, plan, names: dict) -> str | None:
                 + task.fact(plan.fact_ids[0]).text)
     if plan.act == "interface" and plan.answers_intent and plan.intent:
         return (f"responda a dúvida de {to or 'um colega'} sobre a tela ({intents.description(plan.intent, task)}): "
-                "uma dica curta e plausível")
+                "curto e sem afirmar como o sistema funciona (nada de 'salva sozinho' ou 'não salva'); "
+                "diga que não sabe ao certo ou só como está aparecendo na sua tela")
     if plan.act == "off_task" and plan.anchor_turn is not None:
         return f"responda ao comentário de {to or 'um colega'} sobre {description(plan.topic, task)} (curto, continue a conversa)"
     return None

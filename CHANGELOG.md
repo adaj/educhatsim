@@ -164,6 +164,25 @@ structural stats per size are unchanged within noise (n=2 gap median 20.1 s, p90
 Phrase matching (`coherence.phrase_hits`) reads chat negation shorthand ("n", "nn", "ñ") as "nao", so
 "a enzima n se gasta" counts as the refutation it states.
 
+### Haiku review v2 (2026-12-23): truncated concessions, interface claims
+
+A confirmation run (30 dyads, Haiku, seeds 2001-2030, US$ 0.28) cleared the earlier defects (instruction leaks,
+self-vocatives, fact-vs-label contradictions, fast typing, school-age markers) but showed one regression and one
+risk, both fixed offline:
+
+- **Truncated concessions.** The 7-word quote cap cut the classmate's refuting clause mid-way ("ah, se a amilase
+  acabasse o biscoito ia, faz sentido"), which reads as confirming the belief. A concession now quotes only a
+  whole clause of at most 12 words (`reason_clause(whole_only=True)`), never a question; otherwise it names the
+  reason with the shortest chat paraphrase of a fact that refutes the conceded belief (the one sharing most words
+  with the refuting line), and the plain bank only when there is none. `CONCEDE_MAX_OVERLAP` 0.6 -> 0.85, so a
+  whole short clause may be quoted but (nearly) the whole line may not.
+- **Interface claims.** Students invented, mutually contradicting claims about how the system works ("a barrinha n
+  salva sozinha" / "acho q salva sozinho"), which could mislead a real participant. Interface answers (pt-BR and
+  English banks and the LLM instruction) are now unsure answers or own-screen reports, never system claims.
+- Dyad `size_long_silence_p` 0.18 -> 0.2 (the dyad gap p99 had slipped to 242 s, band 244-378).
+- Tests: `tests/test_defects_070_haiku_v2.py`; `test_r3_concession_follows_a_refuting_move_and_quotes_the_reason`
+  now expects the whole clause.
+
 ## 0.6.0 (2026-12-05): renamed to EduChatSim
 
 The package formerly called `collabsim` is now `educhatsim` (import `educhatsim`, CLI

@@ -306,7 +306,8 @@ def say_this_realism(task: Task, plan: ContentPlan, names: dict[str, str]) -> st
                 + task.fact(plan.fact_ids[0]).text)
     if plan.act == "interface" and plan.answers_intent and plan.intent:
         return (f"answer {to or 'a classmate'}'s question about the screen ({intents.description(plan.intent)}): "
-                "a short, plausible tip")
+                "short, without asserting how the system works (no 'it saves by itself' or 'it doesnt save'); "
+                "say you are not sure or only what your own screen shows")
     if plan.act == "off_task" and plan.anchor_turn is not None:
         return f"reply to {to or 'a classmate'}'s remark about {description(plan.topic)} (short, keep that chat going)"
     return None

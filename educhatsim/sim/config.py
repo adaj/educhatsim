@@ -68,7 +68,7 @@ class SimConfig(BaseModel):
     # a single 240 s cap: p90 176 s, out of band).
     size_silence_factor: dict[int, float] = Field(default_factory=lambda: {2: 0.35})
     size_silence_break_lo: dict[int, float] = Field(default_factory=lambda: {2: 0.5})   # not listed: 0.8
-    size_long_silence_p: dict[int, float] = Field(default_factory=lambda: {2: 0.18})
+    size_long_silence_p: dict[int, float] = Field(default_factory=lambda: {2: 0.2})   # 0.7.0 (Haiku review v2): 0.18 -> 0.2 (p99 tail)
     long_silence_s: float = 450.0  # cap of such a long silence (0: max_silence_s)
     # x P(keep the floor) by size (not listed: 1.0). Empty: a dyad factor up to 2.8 did not move P(same
     # speaker) (~.27), which the planner's same-speaker vetoes bound, not the scheduler.
