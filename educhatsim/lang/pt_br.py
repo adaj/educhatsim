@@ -503,15 +503,15 @@ OFFTASK_REPLY_SELF = ["nossa eu tbm", "eu também"]
 FIRST_PERSON_RE = re.compile(r"\b(eu|vou|to|tava|tou|queria|quero|comprei|amei|preciso|fiz|meu|minha|tenho|estou|fui|dormi)\b")
 # 0.7.0 (Haiku review v2): a classmate never asserts how the system works ("salva sozinho", "a barrinha n salva"):
 # invented, mutually contradicting claims could mislead a real participant. Unsure answers or own-screen reports only.
-INTERFACE_ANSWERS = {
-    "save_mechanism": ["sei la, nao sei se salva", "nao sei, o meu ta igual"],
-    "slider_meaning": ["tbm nao entendi essa barrinha", "sla, nao sei pra que serve"],
-    "where_to_type": ["no meu aparece uma caixinha, ve ai", "sei la, procura ai embaixo"],
-    "send_how": ["nao sei tbm kkk", "sla, procura ai"],
-    "next_button": ["no meu ainda nao apareceu", "nao sei, o meu ta igual"],
-    "scroll": ["o meu ta normal", "sla, tenta atualizar"],
-    "find_activity": ["no meu ta aparecendo", "sei la, ve se ta em outra aba"],
-    "answer_each": ["sei la, acho que tanto faz", "nao sei, bora fazer junto"],
+INTERFACE_ANSWERS = {   # 0.7.0 (v3): own-screen reports / tries, no "sei la" (counts as idk) and no system claims
+    "save_mechanism": ["o meu ta igual ao seu", "tbm fiquei na duvida disso"],
+    "slider_meaning": ["tbm fiquei boiando nessa barrinha", "essa barrinha me confundiu tbm"],
+    "where_to_type": ["no meu aparece uma caixinha, ve ai", "procura ai embaixo da pergunta"],
+    "send_how": ["tbm to procurando kkk", "procura ai embaixo"],
+    "next_button": ["no meu ainda nao apareceu", "o meu ta igual ao seu"],
+    "scroll": ["o meu ta normal", "tenta atualizar a pagina"],
+    "find_activity": ["no meu ta aparecendo", "ve se ta em outra aba"],
+    "answer_each": ["acho que tanto faz", "bora fazer junto entao"],
 }
 CLOSING_PROPOSE_LEADS = ["bora fechar a resposta do grupo: ", "então a gente coloca assim: ", "resumindo pro grupo: ",
                          "posso escrever assim pro grupo? ", "vou mandar assim, ok? ", "fica assim entao: ",

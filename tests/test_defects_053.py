@@ -247,11 +247,8 @@ def test_r3_concession_follows_a_refuting_move_and_quotes_the_reason():
         line = TemplateRealizer().content(p, h, ENZ, sim.rngs["realize"], sim.names, st)
         # 0.7.0 (Haiku review v3): a hypothetical quoted without its refuting tail ("se ela acabasse o biscoito ia
         # parar de ficar mais doce", the "e nao para" cut) read as agreeing with the belief in the Haiku runs; the
-        # concession now names the reason with a refuting fact's paraphrase instead
-        assert "se ela acabasse o biscoito ia parar de ficar mais doce" not in line, line
-        from educhatsim.sim.coherence import refutation_hits
-        assert refutation_hits(ENZ, "m_enzyme_used_up", line) or any(
-            w in line for w in ("nao se gast", "n se gast", "milhares", "reutiliz", "de novo")), line
+        # hypothetical is now quoted with its tail, whole
+        assert "se ela acabasse o biscoito ia parar de ficar mais doce e nao para" in line, line
         assert realism.near_dup(line, st, sim.names, p) is None          # quoting the reason is allowed
 
 

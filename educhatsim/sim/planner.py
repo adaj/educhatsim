@@ -1769,8 +1769,11 @@ class ContentPlanner:
             p = m.plan
             if m.speaker == s.id:
                 continue
-            if p is None or p.act != "interface" or not p.intent or p.answers_intent or p.draft:
-                return None     # the latest line from a classmate is not an open interface question
+            if p is None or p.act != "interface" or not p.intent or p.answers_intent:
+                if p is not None and (p.draft is not None or p.closing is not None or p.addressee is not None) \
+                        or "?" in (m.text or ""):
+                    return None     # a later classmate line asks or proposes something: answering the screen
+                continue            # question now would read as a reply to that line
             if p.intent not in intents.INTERFACE:
                 return None
             if any(x.plan is not None and x.plan.answers_intent and x.plan.anchor_turn == m.id for x in st.messages):

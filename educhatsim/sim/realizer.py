@@ -203,15 +203,15 @@ OFFTASK_REPLY = ["same", "fr?", "wait really?", "me too", "ugh same", "ok thats 
 # 0.7.0: "me too" only answers a first-person remark ("im so tired"), never "the music in here lol"
 OFFTASK_REPLY_SELF = ["same", "me too", "ugh same"]
 FIRST_PERSON_RE = re.compile(r"\b(i|im|i'm|my|me|ive|i've|ill|i'll)\b")
-INTERFACE_ANSWERS = {   # 0.7.0: unsure answers / own-screen reports, never claims about how the system works
-    "save_mechanism": ["idk if it saves tbh", "not sure, mine looks the same"],
-    "slider_meaning": ["i dont get that slider either", "no idea what its for"],
-    "where_to_type": ["mine has a box, check yours", "idk, look further down"],
-    "send_how": ["no idea lol", "idk, look around"],
-    "next_button": ["mine hasnt shown up yet", "not sure, mine looks the same"],
-    "scroll": ["mine is fine", "idk, try refreshing"],
-    "find_activity": ["it shows on mine", "idk, maybe another tab"],
-    "answer_each": ["idk, doesnt matter i think", "not sure, lets just do it together"],
+INTERFACE_ANSWERS = {   # 0.7.0: own-screen reports / tries, never claims about how the system works
+    "save_mechanism": ["mine looks the same as yours", "i was wondering that too"],
+    "slider_meaning": ["that slider confused me too", "same, that slider is weird"],
+    "where_to_type": ["mine has a box, check yours", "look under the question"],
+    "send_how": ["looking for it too lol", "look at the bottom"],
+    "next_button": ["mine hasnt shown up yet", "mine looks the same as yours"],
+    "scroll": ["mine is fine", "try refreshing the page"],
+    "find_activity": ["it shows on mine", "maybe its in another tab"],
+    "answer_each": ["i think it doesnt matter", "lets just do it together"],
 }
 CLOSING_PROPOSE_LEADS = ["ok lets write the group answer: ", "so we put this: ", "summing up for the group: ",
                          "can i write it like this? "]
@@ -694,9 +694,14 @@ def concede_line(task: Task, plan, rng: RNG, names: dict | None = None, st=None)
         # 0.7.0 (Haiku review v3): a hypothetical quote whose refuting tail was cut ("se a amilase acabasse o
         # biscoito ia parar de ficar doce" without "e nao para") reads as agreeing with the misconception: name
         # the reason with a fact paraphrase instead
-        if r and _L(task, "REASON_IF_RE", REASON_IF_RE).search(r) and any(
-                re.search(c, fold_text(text)) for c in _L(task, "REASON_CUTS", ())):
-            r = ""
+        if r and _L(task, "REASON_IF_RE", REASON_IF_RE).search(r):
+            for c in _L(task, "REASON_CUTS", ()):
+                mm = re.search(c, fold_text(text))
+                if mm:
+                    tail = fold_text(text)[mm.start():].split()[:3]
+                    full = r + " " + " ".join(tail)
+                    r = full if len(full.split()) <= CONCEDE_QUOTE_MAX_WORDS + 4 else ""
+                    break
         # 0.7.0 (Haiku review): a concession that is mostly the classmate's own sentence reads as a parrot
         # ("<their line>, faz sentido entao"): quote a short gist only, else the plain bank
         if r and len(set(fold_text(r).split()) & set(fold_text(text).split())) > CONCEDE_MAX_OVERLAP * \
@@ -706,8 +711,15 @@ def concede_line(task: Task, plan, rng: RNG, names: dict | None = None, st=None)
         # 0.7.0 (Haiku review v2): no whole short gist to quote (cut clause, question, parrot): name the reason
         # with the shortest chat paraphrase of a fact that refutes the conceded belief, not the plain bank
         rx = _L(task, "EXISTING_LEAD_RE", _EXISTING_LEAD_RE)
+        # 0.7.0 (Haiku review v3): only refuting facts already said in the chat (public), never one the
+        # conceding student does not know (a paraphrase of an unheard fact is a leak)
+        public = set()
+        for m in msgs:
+            public |= set(task.facts_mentioned(m.text or ""))
+            if m.plan is not None:
+                public |= set(m.plan.fact_ids or [])
         opts = [_draft_body(rx.sub("", c)).rstrip("?!. ") for f in task.refuting_facts(plan.concedes)
-                for c in task.fact(f).chat]
+                if f in public for c in task.fact(f).chat]
         opts = [o for o in opts if 3 <= len(o.split()) <= CONCEDE_QUOTE_MAX_WORDS and "?" not in o]
         if opts:   # the paraphrase closest to the refuting line it answers (shared words), then the shortest
             ref_w = set(fold_text(text).split()) if ref is not None and 0 <= ref < len(msgs) else set()

@@ -58,7 +58,9 @@ def test_v3_no_interface_answer_after_an_unrelated_line():
     st = sim.state
     a, b, c = st.students
     q = add_student(st, a.id, ContentPlan(act="interface", intent="scroll"))
-    add_student(st, b.id, ContentPlan(act="on_task_claim", claim="correct", kc="kc_enzyme", is_correct=True))
+    conf = add_student(st, b.id, ContentPlan(act="on_task_claim", claim="correct", kc="kc_enzyme", is_correct=True,
+                                             addressee=a.id))
+    conf.text = "confiança eu tô uns 70% nessa, e vc manu?"
     sim.planner.cfg.p_answer_interface = 1.0
     assert sim.planner._answer_interface(st, c, sim.rngs["sched"]) is None
     # still the latest classmate line: answered
