@@ -668,6 +668,7 @@ def reason_clause(task: Task, text: str, names: dict | None = None, max_words: i
     return " ".join(ws).rstrip(",")
 
 
+_QUESTION_START_RE = re.compile(r"^(?:pq|por ?que|como|qual|quais|o ?que|oq|sera|cade|why|how|what|which)\b")
 CONCEDE_QUOTE_MAX_WORDS = 12    # 0.7.0: was 16; whole gists only (a cut clause falls back to the plain bank)
 CONCEDE_MAX_OVERLAP = 0.85      # 0.7.0: a whole gist may repeat most of a short clause, never (nearly) the whole line
 
@@ -686,8 +687,16 @@ def concede_line(task: Task, plan, rng: RNG, names: dict | None = None, st=None)
             text = text + " " + nxt.text
         # 0.7.0 (Haiku review v2): quote only a whole clause that fits, never a question ("vc acha isso? mas
         # entao pq"); otherwise the plain bank
-        r = "" if "?" in text.rstrip("?!. ") else \
+        # 0.7.0 (Haiku review v3): the "?" check reads the original line, trailing "?" included, and a line
+        # opening like a question ("pq o açúcar refinado dissolve...") counts as one even without the mark
+        r = "" if ("?" in text or _QUESTION_START_RE.match(fold_text(text).strip())) else \
             reason_clause(task, text, names, max_words=CONCEDE_QUOTE_MAX_WORDS, whole_only=True)
+        # 0.7.0 (Haiku review v3): a hypothetical quote whose refuting tail was cut ("se a amilase acabasse o
+        # biscoito ia parar de ficar doce" without "e nao para") reads as agreeing with the misconception: name
+        # the reason with a fact paraphrase instead
+        if r and _L(task, "REASON_IF_RE", REASON_IF_RE).search(r) and any(
+                re.search(c, fold_text(text)) for c in _L(task, "REASON_CUTS", ())):
+            r = ""
         # 0.7.0 (Haiku review): a concession that is mostly the classmate's own sentence reads as a parrot
         # ("<their line>, faz sentido entao"): quote a short gist only, else the plain bank
         if r and len(set(fold_text(r).split()) & set(fold_text(text).split())) > CONCEDE_MAX_OVERLAP * \

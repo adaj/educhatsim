@@ -1761,11 +1761,16 @@ class ContentPlanner:
         return ContentPlan(act="off_task", topic=rng.weighted(cands, w))
 
     def _answer_interface(self, st: SessionState, s: StudentState, rng: RNG) -> ContentPlan | None:
-        """Someone may answer a recent, unanswered interface question (once)."""
+        """Someone may answer a recent, unanswered interface question (once). 0.7.0 (Haiku review v3): only
+        while that question is still the latest thing a classmate said -- an answer about the screen after a
+        later, unrelated line (a confidence check, a draft) reads as a reply to that line ("70%, e vc?" -> "a
+        tela n rola pra mim")."""
         for m in reversed(st.recent_turns(6)):
             p = m.plan
-            if m.speaker == s.id or p is None or p.act != "interface" or not p.intent or p.answers_intent:
+            if m.speaker == s.id:
                 continue
+            if p is None or p.act != "interface" or not p.intent or p.answers_intent or p.draft:
+                return None     # the latest line from a classmate is not an open interface question
             if p.intent not in intents.INTERFACE:
                 return None
             if any(x.plan is not None and x.plan.answers_intent and x.plan.anchor_turn == m.id for x in st.messages):

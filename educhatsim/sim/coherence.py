@@ -187,7 +187,18 @@ def content_issue(task, plan, text: str) -> dict | None:
     (b) a fact line carries some of its fact (a keyphrase or a content word of the fact): a line that only
         hints at it ("tipo, é isso ai") is not a fact turn. The updater reads the plan, so a wording that
         drops or flips the fact would make the record lie."""
-    if plan is None or plan.claim not in ("fact", "correct") or plan.act not in CLAIM_ACTS:
+    if plan is None:
+        return None
+    if plan.draft is not None or plan.closing in ("propose", "adjust"):
+        # 0.7.0 (Haiku review v3): a proposed group answer is built from what the group established (correct
+        # ideas only): a wording that asserts a belief ("a amilase vai sendo gasta ... tipo combustível") without
+        # its refutation would put a misconception in a line the record calls correct
+        for m in task.misconceptions:
+            h = belief_hits(task, m.id, text)
+            if h and not refutation_hits(task, m.id, text):
+                return {"reason": "draft_asserts_misconception", "misconception": m.id, "hits": h}
+        return None
+    if plan.claim not in ("fact", "correct") or plan.act not in CLAIM_ACTS:
         return None
     if plan.closing is not None or plan.draft is not None or plan.concedes or plan.split_tail \
             or plan.family == "counterexample" or plan.revoice:
