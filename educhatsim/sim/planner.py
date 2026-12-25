@@ -1792,10 +1792,14 @@ class ContentPlanner:
         does not just okay it: they give in quoting the reason (if a refuting move came after their belief and
         the hidden state dropped it), else okay it with a hedge ("ta, pode ser, mas eu ainda acho...")."""
         if st.closing == "propose":
+            # 0.7.0: under a forced wrap-up, a classmate who would be the better proposer but has gone quiet
+            # (none of the last 6 student lines) does not block the closing until the time cap
+            recent = {m.speaker for m in st.student_msgs()[-6:]}
+            pool = [x for x in st.students if x.id != s.id and (not st.closing_forced or x.id in recent)]
             if any(m.active and m.voiced for m in s.misconceptions) and any(
-                    not any(m.active and m.voiced for m in x.misconceptions) for x in st.students if x.id != s.id):
+                    not any(m.active and m.voiced for m in x.misconceptions) for x in pool):
                 return None    # not the one still arguing for a wrong belief (0.5.1)
-            if self.open_beliefs(st, s.id) and any(not self.open_beliefs(st, x.id) for x in st.students if x.id != s.id):
+            if self.open_beliefs(st, s.id) and any(not self.open_beliefs(st, x.id) for x in pool):
                 return None    # nor someone who voiced one and never gave it up in the chat (0.5.3)
             mine = sum(1 for m in st.student_msgs() if m.speaker == s.id and self.content_claim(m.plan))
             others = [x for x in st.students if x.id != s.id and sum(

@@ -164,6 +164,23 @@ structural stats per size are unchanged within noise (n=2 gap median 20.1 s, p90
 Phrase matching (`coherence.phrase_hits`) reads chat negation shorthand ("n", "nn", "ñ") as "nao", so
 "a enzima n se gasta" counts as the refutation it states.
 
+### Haiku review v3 (2026-12-25): last wording fixes before the freeze
+
+17 real-Haiku dyads (seeds 3001–3016, 3018; US$ 0.16) on f66cef0: truncated concessions 0/18, invented
+interface claims 0/18. Remaining defects fixed here, offline:
+- **Interface answers** only while the interface question is open: a later classmate line that asks something
+  ("?"), proposes, or addresses someone blocks the answer ("70%, e vc?" -> "a tela n rola pra mim"). Interface
+  answers are own-screen reports or tries, with no "sei la" (which counted as idk text).
+- **Proposals (draft / closing propose)** never assert a misconception without its refutation
+  (`content_issue` reason `draft_asserts_misconception`); the template proposal replaces the wording.
+- **Concession quotes**: the question check reads the original line (trailing "?" included) and a line opening
+  like a question ("pq ...", "como ...") counts as one; a hypothetical quote ("se ...") keeps its refuting tail
+  ("... e nao para") or is not quoted; fact paraphrases only from facts already said in the chat.
+- **Forced wrap-up**: a better proposer who has gone quiet (none of the last 6 student lines) no longer blocks
+  the closing until the time cap.
+- Shorter closing leads (pt-BR). `test_6_presses_get_answered` press-count floor 20 -> 15 (sample count, not
+  the rate under test).
+
 ### Haiku review v2 (2026-12-23): truncated concessions, interface claims
 
 A confirmation run (30 dyads, Haiku, seeds 2001-2030, US$ 0.28) cleared the earlier defects (instruction leaks,

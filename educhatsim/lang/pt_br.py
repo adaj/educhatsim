@@ -513,10 +513,9 @@ INTERFACE_ANSWERS = {   # 0.7.0 (v3): own-screen reports / tries, no "sei la" (c
     "find_activity": ["no meu ta aparecendo", "ve se ta em outra aba"],
     "answer_each": ["acho que tanto faz", "bora fazer junto entao"],
 }
-CLOSING_PROPOSE_LEADS = ["bora fechar a resposta do grupo: ", "então a gente coloca assim: ", "resumindo pro grupo: ",
-                         "posso escrever assim pro grupo? ", "vou mandar assim, ok? ", "fica assim entao: ",
-                         "acho que a resposta final é: ", "pra fechar: ", "deixa eu juntar tudo: ", "entao fica: ",
-                         "juntando o que a gente falou: "]
+CLOSING_PROPOSE_LEADS = ["fechando: ", "entao fica assim: ", "resumindo: ",   # 0.7.0 (v3): short leads only
+                         "posso mandar assim? ", "vou mandar assim: ", "fica assim entao: ",
+                         "resposta final: ", "pra fechar: ", "juntando tudo: ", "entao fica: "]
 CLOSING_PROPOSE_TAILS = ["", "", "", " pode ser?", " ta bom assim?", " blz?"]
 CLOSING_JOINS = ["; e ", ", e ", ". e tbm ", " + ", ", tbm que "]
 # 0.5.3: closing okays composed per session (ack + verdict + send), never two alike in a session
